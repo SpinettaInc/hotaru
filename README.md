@@ -96,6 +96,8 @@ The command opens the address in headless Chrome, runs the scan inside the page 
 
 Public-service lookups are off by default in CI, because runners share addresses and hit the rate limits.
 
+Two things to know. The scan runs inside the page it is scanning, so a page that is already compromised can interfere with it: treat a CI pass as "nothing found", and keep server-side checks as well. And when the `CI` variable is set, Chrome starts without its sandbox, because most runners cannot provide one. Point the command at your own sites only.
+
 ## Browser extension
 
 `extension/` is a Manifest V3 extension for Chrome and Edge. Load it with "Load unpacked" on `chrome://extensions`. A click on its button opens the Hotaru panel on the current tab. It works where a Content-Security-Policy blocks the bookmarklet, and it reads the flags of every cookie, including HttpOnly ones that page scripts cannot see. It asks for the active tab only, and passes cookie names and flags to the scan, never values.

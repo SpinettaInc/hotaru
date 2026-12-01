@@ -23,12 +23,31 @@ const fromBase64Url = (text) => {
     return bytes;
 };
 
+// No real report is near this size. A link that inflates past it is a compression bomb.
+const MAX_INFLATED = 2000000;
+
 async function pump(bytes, stream) {
     const writer = stream.writable.getWriter();
     // Damaged input makes these reject as well as the read below. The read is the one that reports it.
     writer.write(bytes).catch(() => {});
     writer.close().catch(() => {});
-    return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+    const reader = stream.readable.getReader();
+    const chunks = [];
+    let size = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) { break; }
+        size += value.length;
+        if (size > MAX_INFLATED) {
+            reader.cancel().catch(() => {});
+            throw new Error('too large');
+        }
+        chunks.push(value);
+    }
+    const out = new Uint8Array(size);
+    let at = 0;
+    for (const chunk of chunks) { out.set(chunk, at); at += chunk.length; }
+    return out;
 }
 
 function pack(report, evidenceLines) {
@@ -63,7 +82,6 @@ export async function decodeShare(fragment, checks, finalize) {
     let data;
     try {
         const bytes = await pump(fromBase64Url(text.slice(SHARE_PREFIX.length)), new DecompressionStream('deflate-raw'));
-        if (bytes.length > 2000000) { return null; }
         data = JSON.parse(new TextDecoder().decode(bytes));
     } catch (e) {
         return null;

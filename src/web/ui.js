@@ -173,7 +173,8 @@ export function renderReport(doc, report, { onAgain, embed, lang, banner } = {})
         notes,
         h(doc, 'div', { class: 'ht-buttons' },
             h(doc, 'button', { class: 'ht-btn ht-btn-primary', type: 'button', onclick: () => downloadPdf(report, win) }, tr('Download PDF report')),
-            h(doc, 'button', { class: 'ht-btn', type: 'button', 'data-action': 'prompt', onclick: (e) => copyText(win, buildPrompt(report), e.currentTarget, tr) }, tr('Copy fix prompt for an AI assistant')),
+            // Not offered for a report that came in a link: its text could have been written by anyone.
+            report.shared ? null : h(doc, 'button', { class: 'ht-btn', type: 'button', 'data-action': 'prompt', onclick: (e) => copyText(win, buildPrompt(report), e.currentTarget, tr) }, tr('Copy fix prompt for an AI assistant')),
             onAgain ? h(doc, 'button', { class: 'ht-btn', type: 'button', onclick: onAgain }, tr('New scan')) : null),
         h(doc, 'div', { class: 'ht-buttons ht-buttons-small' },
             small('JSON', () => downloadJson(report, win)),

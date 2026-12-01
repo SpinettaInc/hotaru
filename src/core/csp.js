@@ -129,7 +129,8 @@ const idOf = (issue) => (ISSUE_IDS.find(([re]) => re.test(issue.text)) || [null,
  * every policy has it. A policy with no script rule at all allows everything.
  */
 export function evaluateCsp(header) {
-    const policies = String(header || '').split(',').map((p) => p.trim()).filter(Boolean);
+    // Bounded, so a page cannot stall the scan with an enormous policy (a <meta> policy has no size limit).
+    const policies = String(header || '').slice(0, 30000).split(',').map((p) => p.trim()).filter(Boolean).slice(0, 12);
     if (policies.length <= 1) { return evaluateOne(policies[0] || ''); }
     const results = policies.map(evaluateOne);
     const ids = results.map((r) => new Set(r.issues.map(idOf)));
