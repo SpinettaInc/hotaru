@@ -15,9 +15,9 @@
   "crawl"
  ],
  "cancelled": false,
- "startedAt": "2026-12-01T06:19:51.044Z",
- "finishedAt": "2026-12-01T06:19:52.716Z",
- "durationMs": 1672,
+ "startedAt": "2026-12-01T10:12:21.049Z",
+ "finishedAt": "2026-12-01T10:12:22.714Z",
+ "durationMs": 1665,
  "requests": 45,
  "results": [
   {
@@ -172,7 +172,7 @@
    "refs": [
     "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy"
    ],
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "headers.cors",
@@ -186,7 +186,7 @@
    "evidence": [],
    "actions": [],
    "refs": [],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "exposure.versions",
@@ -322,7 +322,7 @@
    ],
    "actions": [],
    "refs": [],
-   "durationMs": 14
+   "durationMs": 16
   },
   {
    "id": "scripts.hosts",
@@ -402,7 +402,7 @@
    "long": false,
    "status": "warn",
    "severity": "medium",
-   "summary": "2 places in first-party code where data an attacker controls may reach a dangerous function. These are leads for code review, not confirmed bugs.",
+   "summary": "2 places in first-party code where data from the URL or from another window may reach a dangerous function. Check each one in the code: they are leads, not confirmed bugs.",
    "evidence": [
     "Handles postMessage events without checking where they come from: http://weak-shop.test/app.js",
     "Writes part of the URL into the page as HTML (possible DOM XSS): inline script #1"
@@ -417,7 +417,7 @@
     "https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html"
    ],
    "score": 0.6,
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "scripts.drift",
@@ -433,7 +433,7 @@
    "refs": [],
    "data": {
     "baseline": {
-     "when": "2026-12-01T06:19:51.067Z",
+     "when": "2026-12-01T10:12:21.070Z",
      "scripts": {
       "https://code.jquery.com/jquery-1.12.4.min.js": "668b046d12db350ccba6728890476b3efee53b2f42dbb84743e5e9f1ae0cc404",
       "http://weak-shop.test/app.js": "bc96195a55c63e92413b8ee7d4a439fa2fe479de4446a6528636a652499259e2",
@@ -469,7 +469,7 @@
    "refs": [
     "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security"
    ],
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "content.storage",
@@ -513,7 +513,7 @@
     "Add secret scanning to your build so keys cannot be shipped again."
    ],
    "refs": [],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "content.mixed",
@@ -551,7 +551,7 @@
     "forms": 1,
     "sensitive": 1
    },
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "content.frames",
@@ -580,14 +580,14 @@
    "long": false,
    "status": "info",
    "severity": "info",
-   "summary": "2 inline scripts without a nonce, 1 inline event handler and 0 javascript: links. Before a strict CSP can be enforced, inline scripts need a nonce or a file of their own, and event handlers and javascript: links have to move into script files.",
+   "summary": "2 inline scripts without a nonce, 1 inline event handler and 0 javascript: links. A strict CSP would block all of these as they are.",
    "evidence": [],
    "actions": [
     "Move inline event handlers (onclick=...) into addEventListener calls in a script file.",
     "Give each remaining inline <script> a nonce that matches your CSP."
    ],
    "refs": [],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "content.surface",
@@ -646,7 +646,7 @@
      "/.env"
     ]
    },
-   "durationMs": 1639
+   "durationMs": 1636
   },
   {
    "id": "exposure.listing",
@@ -670,7 +670,7 @@
    "long": false,
    "status": "warn",
    "severity": "low",
-   "summary": "1 source map is public. Anyone can read your original, commented source code.",
+   "summary": "1 source map is public. They show your original file names, and often the full source code.",
    "evidence": [
     "http://weak-shop.test/app.js.map"
    ],
@@ -679,7 +679,7 @@
     "This is low risk on its own, but search the original source for secrets and internal URLs."
    ],
    "refs": [],
-   "durationMs": 131
+   "durationMs": 127
   },
   {
    "id": "exposure.securitytxt",
@@ -699,7 +699,7 @@
    "refs": [
     "https://securitytxt.org/"
    ],
-   "durationMs": 14
+   "durationMs": 13
   },
   {
    "id": "email.spf",
@@ -862,7 +862,7 @@
    "evidence": [],
    "actions": [],
    "refs": [],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "dns.registration",
@@ -931,7 +931,7 @@
     "pages": 2,
     "queued": 0
    },
-   "durationMs": 424
+   "durationMs": 264
   },
   {
    "id": "content.crawl",
@@ -960,7 +960,7 @@
     ],
     "newHosts": []
    },
-   "durationMs": 417
+   "durationMs": 260
   },
   {
    "id": "runtime.monitor",
@@ -975,7 +975,7 @@
    "actions": [],
    "refs": [],
    "skippedFor": "runtime",
-   "durationMs": 0
+   "durationMs": 1
   }
  ],
  "score": {
