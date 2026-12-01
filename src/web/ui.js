@@ -339,7 +339,7 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
             cancel,
             list));
         const onEvent = (event) => {
-            if (event.type === 'collect') { status.textContent = event.message; }
+            if (event.type === 'collect') { status.textContent = tr(event.message, event.values); }
             if (event.type === 'check-start') {
                 const row = h(doc, 'li', { class: 'ht-row-running' }, h(doc, 'span', { class: 'ht-dot' }), h(doc, 'span', { class: 'ht-row-title' }, event.title), h(doc, 'span', { class: 'ht-row-note ht-muted' }, ''));
                 rows.set(event.id, row);

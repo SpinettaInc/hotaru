@@ -46,14 +46,18 @@ function crawl(ctx) {
         const pages = [];
         const visited = new Set([ctx.page.url.split('#')[0]]);
         let fetched = 0;
+        let busy = 0;
         // A page that enforces Trusted Types refuses the browser's HTML parser, and reports each try to the site's owner.
         const sent = ctx.page.headers || {};
         // Report-only counts too: the parser would work there, but each use sends a report.
         const inert = /require-trusted-types-for/i.test([sent['content-security-policy'], sent['content-security-policy-report-only'], ctx.page.metaCsp].join(' '));
         async function worker() {
-            while (queue.length && fetched < limit) {
+            // A worker waits while another is still fetching: that page may add links to an empty queue.
+            while (fetched < limit && (queue.length || busy)) {
+                if (!queue.length) { await sleep(50, ctx.signal); continue; }
                 const url = queue.shift();
                 fetched++;
+                busy++;
                 try {
                     // Without cookies by default: a logged-in crawl could follow a link that changes something.
                     const res = await ctx.net.text(url, { credentials: ctx.options.crawlAsUser ? 'same-origin' : 'omit', redirect: 'follow' }, 20000);
@@ -69,6 +73,7 @@ function crawl(ctx) {
                         snap.links.forEach(push);
                     }
                 } catch (e) { /* skip pages that fail */ }
+                busy--;
                 ctx.progress('Crawled ' + pages.length + ' pages, ' + queue.length + ' queued');
                 await sleep(ctx.options.crawlDelay, ctx.signal);
             }

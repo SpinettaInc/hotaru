@@ -152,7 +152,7 @@ async function sinks(ctx) {
     if (!found.length) { return pass('No risky URL-to-page patterns found in first-party scripts.'); }
     const order = ['high', 'medium', 'low'];
     const worst = order.find((sev) => found.some((f) => f.severity === sev));
-    return warn(worst, plural(found.length, 'place') + ' in first-party code where data an attacker controls may reach a dangerous function. These are leads for code review, not confirmed bugs.', {
+    return warn(worst, plural(found.length, 'place') + ' in first-party code where data from the URL or from another window may reach a dangerous function. Check each one in the code: they are leads, not confirmed bugs.', {
         evidence: found.slice(0, 10).map((f) => f.label + ': ' + f.where),
         actions: [
             'Use textContent instead of innerHTML when inserting text. Where HTML is needed, pass it through DOMPurify.',

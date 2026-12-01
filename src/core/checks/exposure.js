@@ -154,7 +154,7 @@ async function sourceMaps(ctx) {
         await sleep(ctx.options.probeDelay, ctx.signal);
     }
     if (!open.length) { return pass('No public source maps found for first-party scripts.'); }
-    return warn('low', plural(open.length, 'source map is', 'source maps are') + ' public. Anyone can read your original, commented source code.', {
+    return warn('low', plural(open.length, 'source map is', 'source maps are') + ' public. They show your original file names, and often the full source code.', {
         evidence: open.slice(0, 8),
         actions: ['Stop deploying .map files, or upload them only to your error tracker.', 'This is low risk on its own, but search the original source for secrets and internal URLs.']
     });

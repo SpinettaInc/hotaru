@@ -65,7 +65,7 @@ async function hsts(ctx) {
     if (ctx.page.protocol !== 'https:') { return skip('HSTS only applies to HTTPS pages.'); }
     const ref = [MDN + 'Strict-Transport-Security', 'https://hstspreload.org/'];
     if (!value) {
-        return fail('medium', 'No Strict-Transport-Security header. The first visit and any typed http:// link can be intercepted.', {
+        return fail('medium', 'No Strict-Transport-Security header. The first visit and any http:// link can be intercepted.', {
             actions: [
                 'Send: Strict-Transport-Security: max-age=31536000; includeSubDomains',
                 'Start with max-age=300 if you are unsure every subdomain supports HTTPS, then raise it.',
@@ -117,10 +117,8 @@ async function csp(ctx) {
         evidence,
         refs,
         summary: scored.length ? (worst ? 'A CSP is set but it can be bypassed.' : 'A CSP is enforced, with gaps.') : undefined,
-        status: scored.length ? undefined : 'pass',
         score: scored.length ? (worst ? 0.25 : (result.strict ? 0.85 : 0.6)) : 1
     });
-    if (!scored.length) { out.severity = 'info'; }
     return out;
 }
 
@@ -219,7 +217,7 @@ async function cors(ctx) {
         const acac = header(ctx, 'access-control-allow-credentials');
         if (!acao) { return pass('The page does not open itself to other origins with CORS.'); }
         if (acao.trim() === '*' && acac && /true/i.test(acac)) {
-            return warn('low', 'The page sends Access-Control-Allow-Origin: * together with Access-Control-Allow-Credentials: true. Browsers refuse that pair, so the configuration does not do what was intended.', {
+            return warn('low', 'The page sends Access-Control-Allow-Origin: * with Access-Control-Allow-Credentials: true. Browsers reject that pair.', {
                 evidence: ['Access-Control-Allow-Origin: *', 'Access-Control-Allow-Credentials: ' + acac],
                 actions: ['If other sites need logged-in access, answer with a fixed list of origins instead of *. If they do not, remove Access-Control-Allow-Credentials.']
             });

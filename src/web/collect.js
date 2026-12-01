@@ -381,7 +381,7 @@ async function loadScripts(scripts, origin, net, onProgress) {
             }
             if (s.text) { s.sha256 = await sha256Hex(s.text); }
             done++;
-            if (onProgress) { onProgress('Reading scripts: ' + done + ' of ' + scripts.length); }
+            if (onProgress) { onProgress('Reading scripts: {done} of {total}', { done, total: scripts.length }); }
         }
     }
     await Promise.all([worker(), worker(), worker(), worker()]);

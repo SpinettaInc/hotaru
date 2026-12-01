@@ -335,3 +335,26 @@ test('the form keeps the boxes as they were left when a quick scan greys them ou
     again.click();
     assert.equal(mount.querySelector('input[name=external]').checked, true);
 });
+
+// Review round 9.
+test('crawl: both workers fetch once the first page has given them links', async () => {
+    const { JSDOM } = await import('jsdom');
+    const { snapshotDocument } = await import('../src/web/collect.js');
+    const hub = '<html><body>' + [1, 2, 3, 4, 5, 6].map((n) => '<a href="/p' + n + '">p</a>').join('') + '</body></html>';
+    let open = 0;
+    let most = 0;
+    const fetchImpl = async (url) => {
+        const u = new URL(url);
+        if (!/^\/(hub|p\d)$/.test(u.pathname)) { return new Response('no', { status: 404, headers: { 'content-type': 'text/plain' } }); }
+        open++;
+        most = Math.max(most, open);
+        await new Promise((resolve) => setTimeout(resolve, 15));
+        open--;
+        return new Response(u.pathname === '/hub' ? hub : '<html><body>leaf</body></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+    };
+    // The start page links to one page only, so the second worker begins with an empty queue.
+    const page = basePage({ links: ['https://shop.example/hub'] });
+    const report = await scan({ target: 'https://shop.example/', page, profile: 'standard', external: false, dns: false, crawlDelay: 0, env: { fetchImpl, parseHtml: (html, url) => snapshotDocument(new JSDOM(html, { url }).window.document, url) } });
+    assert.equal(report.results.find((r) => r.id === 'content.crawl').data.pages.length, 7);
+    assert.equal(most, 2);
+});

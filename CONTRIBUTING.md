@@ -34,7 +34,7 @@ A check is one object in a file under `src/core/checks/`:
 }
 ```
 
-1. Write `run(ctx)`. Return a result built with `pass`, `warn`, `fail`, `info` or `fromIssues` from `src/core/result.js`. A warning or failure needs a severity, a one-sentence summary, the evidence, and numbered actions a person can follow.
+1. Write `run(ctx)` and return a result built with `pass`, `warn`, `fail`, `info` or `fromIssues` from `src/core/result.js`. A warning or failure needs a severity, a one-sentence summary, the evidence, and a list of plain steps to fix it. The interface and the exports number the steps.
 2. Read the page through `ctx.page` (the snapshot from `src/web/collect.js`) and the network through `ctx.net`. Do not touch `document` or `fetch` directly: the checks also run in Node for the tests.
 3. Add the object to the list its file exports. `src/core/scan.js` picks it up from there.
 4. Add a test in `test/` with `fakeFetch` and `basePage` from `test/helpers.mjs`. Cover the failing case and the passing case.

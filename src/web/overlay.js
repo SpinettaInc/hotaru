@@ -60,7 +60,7 @@ export function open(win = window, { cookies } = {}) {
         host.remove();
         current = null;
     };
-    const panel = h(doc, 'div', { class: 'ht-root ht-panel', role: 'dialog', 'aria-label': 'Hotaru security scanner' },
+    const panel = h(doc, 'div', { class: 'ht-root ht-panel', role: 'dialog', 'aria-label': tr('Hotaru security scanner') },
         h(doc, 'div', { class: 'ht-panel-head' },
             h(doc, 'span', { class: 'ht-logo' }),
             h(doc, 'strong', null, 'Hotaru'),

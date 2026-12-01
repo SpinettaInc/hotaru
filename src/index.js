@@ -45,7 +45,7 @@ export async function scan(options = {}) {
     if (onPage) {
         emit({ type: 'collect', message: 'Reading the page' });
         const net = createNet({ signal: options.signal });
-        page = await collectPage(win, net, (message) => emit({ type: 'collect', message }));
+        page = await collectPage(win, net, (message, values) => emit({ type: 'collect', message, values }));
     }
     return coreScan({
         ...options,
