@@ -45,7 +45,7 @@ async function sri(ctx) {
     const missing = scripts.filter((s) => !s.integrity).concat(styles.filter((s) => !s.integrity));
     const total = scripts.length + styles.length;
     if (!total) { return pass('No third-party scripts or stylesheets, so there is nothing to pin.'); }
-    if (!missing.length) { return pass('All ' + plural(total, 'third-party script and stylesheet', 'third-party scripts and stylesheets') + ' are pinned with Subresource Integrity.'); }
+    if (!missing.length) { return pass(total === 1 ? 'The one third-party file is pinned with Subresource Integrity.' : 'All ' + total + ' third-party scripts and stylesheets are pinned with Subresource Integrity.'); }
     // Versioned CDN files can be pinned. Tag managers and analytics change on purpose and cannot.
     const pinnable = missing.filter((s) => /\d+\.\d+\.\d+|@\d|\/libs?\//.test(s.src || s.href || ''));
     return warn(pinnable.length ? 'medium' : 'low', plural(missing.length, 'third-party file is', 'third-party files are') + ' loaded without an integrity hash. If the host is compromised, the changed file runs on your site.', {

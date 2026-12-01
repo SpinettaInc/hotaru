@@ -99,6 +99,11 @@ try {
     expect(!JSON.stringify(inside).includes('typed-by-visitor') && !JSON.stringify(inside).includes('FIXTUREfixture'), 'report holds no form values and no secret values');
 
     // 3. A short runtime watch, and the PDF built in the page.
+    // A page that enforces Trusted Types refuses the browser's HTML parser. The crawl must still read pages there.
+    const strictPage = await openPage(siteUrl + 'strict.html');
+    const strict = await strictPage.evaluate('Hotaru.scan({ profile: \'standard\', external: false, dns: false, limits: { maxPages: 4 } }).then((r) => { const c = r.results.find((x) => x.id === \'content.crawl\'); return { status: c.status, pages: (c.data && c.data.pages || []).length, text: c.evidence.concat(c.summary).join(\' \') }; })');
+    expect(strict.pages >= 2 && /plain HTTP|leaked|key|form/i.test(strict.text), 'under Trusted Types the crawl still reads inner pages (' + strict.pages + ' pages, ' + strict.status + ')');
+
     const watch = await sitePage.evaluate('(async () => { setTimeout(() => { const f = document.createElement(\'iframe\'); f.src = \'https://late.example.org/\'; f.style.cssText = \'position:absolute;left:-9999px;width:1px;height:1px\'; document.body.appendChild(f); new Image().src = \'https://hanstrackr.com/p.gif\'; }, 500); return Hotaru.scan({ profile: \'deep\', external: false, limits: { monitorSeconds: 4, maxPages: 3 }, only: [\'runtime.monitor\'] }); })()');
     const rt = watch.results[0];
     console.log('\nRuntime watch: ' + rt.status + ' ' + rt.severity + ' - ' + rt.summary + '\n  ' + rt.evidence.join('\n  '));

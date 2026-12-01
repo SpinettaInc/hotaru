@@ -20,8 +20,9 @@ It does two things the bookmarklet cannot:
 | `activeTab` | Access to the one tab you click the button on, until you leave it |
 | `scripting` | To put the scanner into that tab |
 | `cookies` | To read the names and flags of that site's cookies |
+| Site access, asked for one site at a time | The browser's cookies API needs it. The first time you click the button on a site, the browser asks whether Hotaru may access that site |
 
-There are no host permissions, so the extension cannot touch a tab you have not clicked it on.
+Nothing is granted at install time, so the extension cannot touch a site you have not clicked it on. If you answer no to the question, the scan still runs and lists only the cookies that page scripts can see. You can take a site back out under the extension's "Site access" settings.
 
 ## Limits
 
@@ -32,7 +33,9 @@ The scanner runs in the page's own JavaScript world, because it has to see what 
 This extension has unit tests for its manifest and for the cookie check, but nobody has yet loaded it into a browser and worked through this list:
 
 - [ ] A page with a strict CSP: the panel opens.
-- [ ] A site with an HttpOnly cookie that lacks Secure: the cookie check reports it.
+- [ ] The first click on a site: the browser asks for access to that site, and only that site.
+- [ ] A site with an HttpOnly cookie that lacks Secure: after you allow access, the cookie check reports it.
+- [ ] The same site with access refused: the scan runs and says HttpOnly cookies are not listed.
 - [ ] A private window (with the extension allowed there): the cookies listed are the private window's.
 - [ ] A second click on the button: one panel, not two.
 - [ ] A `chrome://` page and the extension store: nothing happens and nothing breaks.

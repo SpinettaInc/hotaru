@@ -45,6 +45,8 @@ function crawl(ctx) {
         (await sitemapUrls(ctx)).slice(0, limit * 2).forEach(push);
         const pages = [];
         let fetched = 0;
+        // A page that enforces Trusted Types refuses the browser's HTML parser, and reports each try to the site's owner.
+        const inert = /require-trusted-types-for/i.test(((ctx.page.headers || {})['content-security-policy'] || '') + ' ' + (ctx.page.metaCsp || ''));
         async function worker() {
             while (queue.length && fetched < limit) {
                 const url = queue.shift();
@@ -54,7 +56,7 @@ function crawl(ctx) {
                     const res = await ctx.net.text(url, { credentials: ctx.options.crawlAsUser ? 'same-origin' : 'omit', redirect: 'follow' }, 20000);
                     const type = res.headers.get('content-type') || '';
                     if (res.ok && /html/i.test(type) && res.url.startsWith(origin + '/')) {
-                        const snap = ctx.parseHtml(res.text, res.url);
+                        const snap = await ctx.parseHtml(res.text, res.url, { inert });
                         const headers = {};
                         res.headers.forEach((value, name) => { headers[name.toLowerCase()] = value; });
                         pages.push({ url: res.url, headers, snap, secrets: findSecrets(res.text) });
@@ -82,7 +84,10 @@ async function crawlHeaders(ctx) {
             lacking.weakCsp.push(p.url);
         }
         if (ctx.page.protocol === 'https:' && !p.headers['strict-transport-security']) { lacking.hsts.push(p.url); }
-        if (!p.headers['x-frame-options'] && !/frame-ancestors/i.test(policy || '')) { lacking.framing.push(p.url); }
+        // Only the response header counts: browsers ignore frame-ancestors in a meta tag.
+        const ancestors = (p.headers['content-security-policy'] || '').match(/frame-ancestors([^;,]*)/i);
+        const framable = ancestors ? /(^|\s)(\*|https?:)(\s|$)/i.test(ancestors[1]) : !/^\s*(deny|sameorigin)\s*$/i.test(p.headers['x-frame-options'] || '');
+        if (framable) { lacking.framing.push(p.url); }
     }
     const issues = [];
     const sample = (list) => list.slice(0, 3).map((u) => new URL(u).pathname).join(', ') + (list.length > 3 ? ', ...' : '');
@@ -122,10 +127,11 @@ async function crawlContent(ctx) {
         const active = p.snap.mixed.filter((m) => m.active);
         if (active.length) { issues.push({ severity: 'high', text: path + ': ' + plural(active.length, 'script or frame') + ' loaded over plain HTTP', action: 'Change every http:// resource address to https://.' }); }
         const serious = p.secrets.filter((s) => s.severity === 'critical' || s.severity === 'high');
-        if (serious.length) { issues.push({ severity: 'critical', text: path + ': ' + serious[0].kind + ' in the page source (' + serious[0].masked + ')', action: 'Revoke and reissue every key found in page source, then move the calls that need it to the server.' }); }
+        if (serious.length) { issues.push({ severity: serious.some((s) => s.severity === 'critical') ? 'critical' : 'high', text: path + ': ' + serious[0].kind + ' in the page source (' + serious[0].masked + ')', action: 'Revoke and reissue every key found in page source, then move the calls that need it to the server.' }); }
     }
     const evidence = newHosts.size ? ['Third-party script hosts seen only on inner pages: ' + Array.from(newHosts, ([h, where]) => h + ' (' + where + ')').slice(0, 10).join(', ')] : [];
-    return fromIssues(issues.slice(0, 15), plural(pages.length, 'page') + ' crawled, ' + plural(sensitiveForms, 'login or payment form') + ' found. No insecure forms, mixed content, leaked keys or flagged scripts.', {
+    return fromIssues(issues, plural(pages.length, 'page') + ' crawled, ' + plural(sensitiveForms, 'login or payment form') + ' found. No insecure forms, mixed content, leaked keys or flagged scripts.', {
+        max: 15,
         evidence,
         data: { pages: pages.map((p) => p.url.split('?')[0]), newHosts: Array.from(newHosts.keys()) }
     });
@@ -177,7 +183,7 @@ async function runtime(ctx) {
     }
     const order = ['critical', 'high', 'medium', 'low'];
     const worst = order.find((sev) => issues.some((i) => i.severity === sev));
-    const built = fromIssues(issues.slice(0, 12), '', { evidence, data, summary: plural(issues.length, 'runtime finding') + ' while watching the page.' });
+    const built = fromIssues(issues, '', { max: 12, evidence, data, summary: plural(issues.length, 'runtime finding') + ' while watching the page.' });
     return worst === 'medium' ? { ...built, status: 'warn' } : fail(worst, built.summary, built);
 }
 

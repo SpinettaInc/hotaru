@@ -361,11 +361,11 @@ var info = (summary, extra) => make("info", "info", summary, extra);
 var warn = (severity, summary, extra) => make("warn", severity, summary, extra);
 var fail = (severity, summary, extra) => make("fail", severity, summary, extra);
 var skip = (summary, extra) => make("skip", "info", summary, extra);
-function fromIssues(issues, okSummary, extra = {}) {
+function fromIssues(issues, okSummary, { max = Infinity, ...extra } = {}) {
   if (!issues.length) {
     return pass(okSummary, extra);
   }
-  const sorted = issues.slice().sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity));
+  const sorted = issues.slice().sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity)).slice(0, max);
   const worst = sorted[0].severity;
   const actions = [];
   for (const issue of sorted) {
@@ -618,7 +618,7 @@ async function caa(ctx) {
   }
   for (const name of names) {
     const records = await ctx.net.records(name, "CAA");
-    if (!records.length) {
+    if (!records.some((r) => /issue(?:wild)?\b|^\\#/.test(r))) {
       continue;
     }
     const issuers = unique(records.map((r) => (r.match(/issue(?:wild)?\s+"([^"]*)"/) || [])[1]).filter((v) => v !== void 0));
@@ -778,13 +778,24 @@ async function countLookups(ctx, domain, seen) {
     return 0;
   }
   seen.add(domain);
-  const records = (await ctx.net.txt(domain)).filter((t) => /^v=spf1(\s|$)/i.test(t));
+  let records;
+  try {
+    records = (await ctx.net.txt(domain)).filter((t) => /^v=spf1(\s|$)/i.test(t));
+  } catch (e) {
+    if (ctx.signal && ctx.signal.aborted) {
+      throw e;
+    }
+    return 0;
+  }
   if (!records.length) {
     return 0;
   }
   const parsed = parseSpf(records[0]);
   let total = parsed.lookups;
-  for (const next of parsed.includes.concat(parsed.redirect ? [parsed.redirect] : [])) {
+  for (const next of parsed.includes.concat(parsed.redirect && !parsed.all ? [parsed.redirect] : [])) {
+    if (!next || next.includes("%")) {
+      continue;
+    }
     total += await countLookups(ctx, next.toLowerCase(), seen);
   }
   return total;
@@ -1650,6 +1661,9 @@ function advisoriesFromRetire(repo) {
   }
   return out;
 }
+function cleanVersion(version) {
+  return String(version).replace(/[.-](?:min|slim|prod|production|dev|development|bundle|esm|umd|cjs|module|global|browser)(?:[.-][a-z.]*)?$/i, "").replace(/[-.]$/, "");
+}
 function libsFromRetire(repo, url, head) {
   const found = [];
   const VERSION2 = "[0-9][0-9.a-z_\\-]+";
@@ -1661,9 +1675,18 @@ function libsFromRetire(repo, url, head) {
           continue;
         }
         try {
-          const m = new RegExp(wrap(pattern.replace(/§§version§§/g, VERSION2))).exec(subject);
-          if (m && m[1]) {
-            return m[1];
+          let named = false;
+          const source = pattern.replace(/\(§§version§§\)|§§version§§/g, () => {
+            if (named) {
+              return "(?:" + VERSION2 + ")";
+            }
+            named = true;
+            return "(?<v>" + VERSION2 + ")";
+          });
+          const m = new RegExp(wrap(source)).exec(subject);
+          const version2 = m && (m.groups && m.groups.v || m[1]);
+          if (version2) {
+            return version2;
           }
         } catch (e) {
         }
@@ -1673,7 +1696,7 @@ function libsFromRetire(repo, url, head) {
     const file = String(url).split("?")[0].split("/").pop();
     const version = tryList(ex.uri, url, (p) => p) || tryList(ex.filename, file, (p) => "^" + p + "$") || (head ? tryList(ex.filecontent, head, (p) => p) : null);
     if (version) {
-      found.push({ name: lib.toLowerCase(), version: version.replace(/[-.]$/, ""), source: "retire.js pattern" });
+      found.push({ name: lib.toLowerCase(), version: cleanVersion(version), source: "retire.js pattern" });
     }
   }
   return found;
@@ -1767,9 +1790,10 @@ async function cookies(ctx) {
   const note = complete ? "All " + plural(all.length, "cookie") + " and their flags were read through the browser extension, " + (all.length - readable.length) + " of them HttpOnly." : "HttpOnly cookies are hidden from page scripts and are not listed here.";
   if (!issues.length) {
     const seen = complete ? plural(all.length, "cookie") + " checked" : plural(readable.length, "script-readable cookie") + " checked";
-    return pass(all.length ? seen + ". No session cookie is readable by scripts and no flag is missing." : "No cookies are set for this page.", { evidence: [note] });
+    return pass(all.length ? seen + ". No session cookie is readable by scripts and no flag is missing." : complete ? "No cookies are set for this page." : "No cookie that scripts can read is set for this page.", { evidence: [note] });
   }
-  return fromIssues(issues.slice(0, 12), "", {
+  return fromIssues(issues, "", {
+    max: 12,
     summary: plural(issues.length, "cookie issue") + " across " + plural(complete ? all.length : readable.length, complete ? "cookie" : "script-readable cookie") + ".",
     evidence: [note],
     refs: ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security"]
@@ -1958,7 +1982,7 @@ async function sri(ctx) {
     return pass("No third-party scripts or stylesheets, so there is nothing to pin.");
   }
   if (!missing.length) {
-    return pass("All " + plural(total, "third-party script and stylesheet", "third-party scripts and stylesheets") + " are pinned with Subresource Integrity.");
+    return pass(total === 1 ? "The one third-party file is pinned with Subresource Integrity." : "All " + total + " third-party scripts and stylesheets are pinned with Subresource Integrity.");
   }
   const pinnable = missing.filter((s) => /\d+\.\d+\.\d+|@\d|\/libs?\//.test(s.src || s.href || ""));
   return warn(pinnable.length ? "medium" : "low", plural(missing.length, "third-party file is", "third-party files are") + " loaded without an integrity hash. If the host is compromised, the changed file runs on your site.", {
@@ -2437,7 +2461,7 @@ async function observatory(ctx) {
 }
 var externalChecks = [
   { id: "transport.certificates", category: "transport", title: "Certificates (Certificate Transparency)", weight: 3, needs: ["dns", "external"], timeout: 12e4, run: certificates },
-  { id: "headers.observatory", category: "headers", title: "Mozilla HTTP Observatory", weight: 8, needs: ["external"], timeout: 6e4, run: observatory }
+  { id: "headers.observatory", category: "headers", title: "Mozilla HTTP Observatory", weight: 8, needs: ["dns", "external"], timeout: 6e4, run: observatory }
 ];
 
 // src/core/checks/deep.js
@@ -2487,6 +2511,7 @@ function crawl(ctx) {
     (await sitemapUrls(ctx)).slice(0, limit * 2).forEach(push);
     const pages = [];
     let fetched = 0;
+    const inert = /require-trusted-types-for/i.test(((ctx.page.headers || {})["content-security-policy"] || "") + " " + (ctx.page.metaCsp || ""));
     async function worker() {
       while (queue.length && fetched < limit) {
         const url = queue.shift();
@@ -2495,7 +2520,7 @@ function crawl(ctx) {
           const res = await ctx.net.text(url, { credentials: ctx.options.crawlAsUser ? "same-origin" : "omit", redirect: "follow" }, 2e4);
           const type = res.headers.get("content-type") || "";
           if (res.ok && /html/i.test(type) && res.url.startsWith(origin + "/")) {
-            const snap = ctx.parseHtml(res.text, res.url);
+            const snap = await ctx.parseHtml(res.text, res.url, { inert });
             const headers = {};
             res.headers.forEach((value, name) => {
               headers[name.toLowerCase()] = value;
@@ -2529,7 +2554,9 @@ async function crawlHeaders(ctx) {
     if (ctx.page.protocol === "https:" && !p.headers["strict-transport-security"]) {
       lacking.hsts.push(p.url);
     }
-    if (!p.headers["x-frame-options"] && !/frame-ancestors/i.test(policy || "")) {
+    const ancestors = (p.headers["content-security-policy"] || "").match(/frame-ancestors([^;,]*)/i);
+    const framable = ancestors ? /(^|\s)(\*|https?:)(\s|$)/i.test(ancestors[1]) : !/^\s*(deny|sameorigin)\s*$/i.test(p.headers["x-frame-options"] || "");
+    if (framable) {
       lacking.framing.push(p.url);
     }
   }
@@ -2591,11 +2618,12 @@ async function crawlContent(ctx) {
     }
     const serious = p.secrets.filter((s) => s.severity === "critical" || s.severity === "high");
     if (serious.length) {
-      issues.push({ severity: "critical", text: path + ": " + serious[0].kind + " in the page source (" + serious[0].masked + ")", action: "Revoke and reissue every key found in page source, then move the calls that need it to the server." });
+      issues.push({ severity: serious.some((s) => s.severity === "critical") ? "critical" : "high", text: path + ": " + serious[0].kind + " in the page source (" + serious[0].masked + ")", action: "Revoke and reissue every key found in page source, then move the calls that need it to the server." });
     }
   }
   const evidence = newHosts.size ? ["Third-party script hosts seen only on inner pages: " + Array.from(newHosts, ([h2, where]) => h2 + " (" + where + ")").slice(0, 10).join(", ")] : [];
-  return fromIssues(issues.slice(0, 15), plural(pages.length, "page") + " crawled, " + plural(sensitiveForms, "login or payment form") + " found. No insecure forms, mixed content, leaked keys or flagged scripts.", {
+  return fromIssues(issues, plural(pages.length, "page") + " crawled, " + plural(sensitiveForms, "login or payment form") + " found. No insecure forms, mixed content, leaked keys or flagged scripts.", {
+    max: 15,
     evidence,
     data: { pages: pages.map((p) => p.url.split("?")[0]), newHosts: Array.from(newHosts.keys()) }
   });
@@ -2650,7 +2678,7 @@ async function runtime(ctx) {
   }
   const order = ["critical", "high", "medium", "low"];
   const worst = order.find((sev) => issues.some((i) => i.severity === sev));
-  const built = fromIssues(issues.slice(0, 12), "", { evidence, data, summary: plural(issues.length, "runtime finding") + " while watching the page." });
+  const built = fromIssues(issues, "", { max: 12, evidence, data, summary: plural(issues.length, "runtime finding") + " while watching the page." });
   return worst === "medium" ? { ...built, status: "warn" } : fail(worst, built.summary, built);
 }
 var deepChecks = [
@@ -3213,8 +3241,8 @@ async function decodeShare(fragment, checks, finalize) {
   const results = [];
   for (const row of data.r.slice(0, 200)) {
     const check = Array.isArray(row) ? known.get(row[0]) : null;
-    const status = STATUSES[row && row[1]];
-    const severity = SEVERITIES[row && row[2]];
+    const status = check && Number.isInteger(row[1]) ? STATUSES[row[1]] : null;
+    const severity = check && Number.isInteger(row[2]) ? SEVERITIES[row[2]] : null;
     if (!check || !status || !severity || results.some((r) => r.id === check.id)) {
       continue;
     }
@@ -3671,6 +3699,12 @@ function cover(flow, report) {
   }
   let noteY = 312;
   const notes = [];
+  if (report.shared) {
+    notes.push("This report was opened from a link. It was not produced by a scan in the browser that made this file, and the link could have been edited.");
+  }
+  if (report.sample) {
+    notes.push("Sample report from a test site built to fail. It is not a scan of a real site.");
+  }
   if (s.capped) {
     notes.push(s.capReason);
   }
@@ -3843,7 +3877,7 @@ function method(flow, report) {
   flow.section("Appendix B: how this report was made");
   const active = report.capabilities.includes("active");
   const parts = [
-    ["Where it ran", "Hotaru ran in the web browser of the person who started the scan. Every request went from that browser to the site or to a public service. No scanning server was involved, and this file was generated on the same device."],
+    ["Where it ran", report.shared ? "The contents of this report came from a share link, not from a scan in the browser that made this file. Hotaru cannot confirm who ran the scan or that the findings were not edited. To rely on them, run the scan again." : "Hotaru ran in the web browser of the person who started the scan. Every request went from that browser to the site or to a public service. No scanning server was involved, and this file was generated on the same device."],
     ["How the score works", "Each check that passed, warned or failed counts with a weight: a pass scores 1, a warning 0.5 and a failure 0, unless the check gives a partial score. An area score is the weighted average of its checks. The overall score is the weighted average of the areas that were checked. One critical failure caps the score at 39 and one high failure at 69. Grades: A+ from 95, A from 85, B from 70, C from 55, D from 40, F below."],
     ["What was not checked", 'A browser can read response headers, cookies and scripts only for the site it is running on, so a scan from outside covers DNS, email, certificates and public services. Checks that did not run are listed as "not checked" and count neither for nor against the score.'],
     ["Limits", "This is an automated review of configuration and of what a browser can see. It does not log in, exploit anything or test server-side code, so it cannot find SQL injection, broken access control or flaws in business logic. Script findings come from pattern matching and need a person to confirm them. Malicious scripts often act only for some visitors or at certain hours, so a clean scan does not prove a site is clean. Cookies with the HttpOnly flag and the TLS configuration are not visible to a script in the page."],
@@ -3901,7 +3935,7 @@ var extensionCookies = null;
 function setExtensionCookies(list2) {
   extensionCookies = Array.isArray(list2) ? list2 : null;
 }
-var NON_SCRIPT_TYPE = /json|template|html|importmap|speculationrules|x-|text\/plain/i;
+var SCRIPT_TYPE = /^(?:module|(?:text|application)\/(?:x-)?(?:java|ecma)script|text\/(?:javascript1\.[0-5]|jscript|livescript))$/i;
 var CARD_FIELD = /card.?num|cc.?num|ccnum|cardnumber|cvv|cvc|card.?code|security.?code/i;
 function abs(url, base) {
   try {
@@ -3926,8 +3960,8 @@ function readScripts(context) {
   let inlineIndex = 0;
   let extensionScripts = 0;
   for (const el of all("script")) {
-    const type = el.getAttribute("type") || "";
-    if (type && NON_SCRIPT_TYPE.test(type)) {
+    const type = (el.getAttribute("type") || "").split(";")[0].trim();
+    if (type && !SCRIPT_TYPE.test(type)) {
       continue;
     }
     const srcAttr = el.getAttribute("src");
@@ -4046,7 +4080,7 @@ function countInlineHandlers(elements, inOwnUi) {
       continue;
     }
     for (const attr of Array.from(el.attributes || [])) {
-      if (/^on[a-z]+$/.test(attr.name)) {
+      if (/^(?:inert-)?on[a-z]+$/.test(attr.name)) {
         inlineHandlers++;
         break;
       }
@@ -4324,9 +4358,71 @@ async function collectPage(win, net, onProgress) {
   await loadScripts(snap.scripts, snap.origin, net, onProgress);
   return snap;
 }
-function parseHtml(html, url) {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  return snapshotDocument(doc, url);
+var VOID_TAGS = /* @__PURE__ */ new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+var TEXT_TAGS = /* @__PURE__ */ new Set(["script", "style", "textarea", "title"]);
+var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+var decode = (text) => text.replace(/&(amp|lt|gt|quot|apos|#39|#x27);/gi, (m, name) => ENTITIES[name.toLowerCase()] || "'");
+function inertDocument(html, doc) {
+  const out = doc.implementation.createHTMLDocument("");
+  const stack = [out.body];
+  const tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+  let made = 0;
+  let m;
+  while ((m = tag.exec(html)) && made < 2e4) {
+    if (!m[2]) {
+      continue;
+    }
+    const name = m[2].toLowerCase();
+    if (m[1]) {
+      for (let i = stack.length - 1; i > 0; i--) {
+        if (stack[i].localName === name) {
+          stack.length = i;
+          break;
+        }
+      }
+      continue;
+    }
+    let el;
+    try {
+      el = out.createElementNS("urn:hotaru:inert", name);
+    } catch (e) {
+      continue;
+    }
+    const attr = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    let a;
+    while (a = attr.exec(m[3])) {
+      const key = a[1].toLowerCase();
+      const value = decode(a[2] !== void 0 ? a[2] : a[3] !== void 0 ? a[3] : a[4] || "");
+      try {
+        el.setAttribute(/^on[a-z]+$/.test(key) ? "inert-" + key : key, value);
+      } catch (e) {
+      }
+    }
+    stack[stack.length - 1].appendChild(el);
+    made++;
+    if (TEXT_TAGS.has(name)) {
+      const close = new RegExp("</" + name + "[\\s/>]", "gi");
+      close.lastIndex = tag.lastIndex;
+      const end = close.exec(html);
+      el.textContent = html.slice(tag.lastIndex, end ? end.index : html.length);
+      tag.lastIndex = end ? end.index : html.length;
+    } else if (!VOID_TAGS.has(name) && stack.length < 200) {
+      stack.push(el);
+    }
+  }
+  return out;
+}
+var parserRefused = false;
+function parseHtml(html, url, { inert = false } = {}) {
+  let doc = null;
+  if (!inert && !parserRefused) {
+    try {
+      doc = new DOMParser().parseFromString(html, "text/html");
+    } catch (e) {
+      parserRefused = true;
+    }
+  }
+  return snapshotDocument(doc || inertDocument(html, document), url);
 }
 
 // src/web/monitor.js
@@ -4587,9 +4683,9 @@ var JA = {
   "partial: {n}% of checks": "\u4E00\u90E8\u306E\u307F\uFF08\u5168\u9805\u76EE\u306E{n}%\uFF09",
   "{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.": "{counted}\u9805\u76EE\u3092\u96C6\u8A08\uFF08\u5168\u4F53\u306E{coverage}%\uFF09\u3002\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u304B\u3089{requests}\u4EF6\u306E\u30EA\u30AF\u30A8\u30B9\u30C8\u3092{seconds}\u79D2\u3067\u9001\u4FE1\u3057\u307E\u3057\u305F\u3002",
   "The scan was cancelled, so this report is partial.": "\u8A3A\u65AD\u3092\u9014\u4E2D\u3067\u6B62\u3081\u305F\u305F\u3081\u3001\u3053\u306E\u30EC\u30DD\u30FC\u30C8\u306F\u4E00\u90E8\u306E\u307F\u3067\u3059\u3002",
-  "This is the outside view: DNS, email, certificates and public services. A browser cannot read another site's headers, scripts or cookies. ": "\u5916\u304B\u3089\u898B\u3048\u308B\u7BC4\u56F2\uFF08DNS\u3001\u30E1\u30FC\u30EB\u3001\u8A3C\u660E\u66F8\u3001\u516C\u958B\u30B5\u30FC\u30D3\u30B9\uFF09\u306E\u8A3A\u65AD\u3067\u3059\u3002\u30D6\u30E9\u30A6\u30B6\u304B\u3089\u306F\u5225\u30B5\u30A4\u30C8\u306E\u30D8\u30C3\u30C0\u30FC\u3001\u30B9\u30AF\u30EA\u30D7\u30C8\u3001Cookie\u3092\u8AAD\u307F\u53D6\u308C\u307E\u305B\u3093\u3002",
+  "This is the outside view: DNS, email, certificates and public services. A browser cannot read another site's headers, scripts or cookies. ": "\u5916\u304B\u3089\u898B\u3048\u308B\u7BC4\u56F2\uFF08DNS\u3001\u30E1\u30FC\u30EB\u3001\u8A3C\u660E\u66F8\u3001\u516C\u958B\u30B5\u30FC\u30D3\u30B9\uFF09\u306E\u8A3A\u65AD\u3067\u3059\u3002\u30D6\u30E9\u30A6\u30B6\u304B\u3089\u306F\u5225\u30B5\u30A4\u30C8\u306E\u30D8\u30C3\u30C0\u30FC\u3001\u30B9\u30AF\u30EA\u30D7\u30C8\u3001Cookie\u3092\u8AAD\u307F\u53D6\u308C\u307E\u305B\u3093\u3002\u6B8B\u308A\u306E\u9805\u76EE\u3092\u78BA\u8A8D\u3059\u308B\u306B\u306F\u300C",
   "Scan from inside the site": "\u30B5\u30A4\u30C8\u5185\u304B\u3089\u8A3A\u65AD\u3059\u308B",
-  " to check the rest.": "\u3068\u6B8B\u308A\u306E\u9805\u76EE\u3082\u78BA\u8A8D\u3067\u304D\u307E\u3059\u3002",
+  " to check the rest.": "\u300D\u3092\u3054\u89A7\u304F\u3060\u3055\u3044\u3002",
   "This report was opened from a link. It was not produced by a scan in this browser, and the link could have been edited.": "\u3053\u306E\u30EC\u30DD\u30FC\u30C8\u306F\u5171\u6709\u30EA\u30F3\u30AF\u304B\u3089\u958B\u304B\u308C\u305F\u3082\u306E\u3067\u3059\u3002\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u3067\u8A3A\u65AD\u3057\u305F\u7D50\u679C\u3067\u306F\u306A\u304F\u3001\u5185\u5BB9\u304C\u66F8\u304D\u63DB\u3048\u3089\u308C\u3066\u3044\u308B\u53EF\u80FD\u6027\u304C\u3042\u308A\u307E\u3059\u3002",
   "Sample report from a test site built to fail. It is not a scan of your site.": "\u610F\u56F3\u7684\u306B\u554F\u984C\u3092\u542B\u3081\u305F\u30C6\u30B9\u30C8\u30B5\u30A4\u30C8\u306E\u30B5\u30F3\u30D7\u30EB\u30EC\u30DD\u30FC\u30C8\u3067\u3059\u3002\u3042\u306A\u305F\u306E\u30B5\u30A4\u30C8\u306E\u8A3A\u65AD\u7D50\u679C\u3067\u306F\u3042\u308A\u307E\u305B\u3093\u3002",
   "Download PDF report": "PDF\u30EC\u30DD\u30FC\u30C8\u3092\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9",
@@ -4632,7 +4728,7 @@ var JA = {
   "Adds certificate history, vulnerable-library lookup, file probes and a 20-page crawl. One to three minutes.": "\u8A3C\u660E\u66F8\u306E\u5C65\u6B74\u3001\u8106\u5F31\u306A\u30E9\u30A4\u30D6\u30E9\u30EA\u306E\u7167\u5408\u3001\u516C\u958B\u30D5\u30A1\u30A4\u30EB\u306E\u63A2\u7D22\u300120\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3092\u8FFD\u52A0\uFF081\u301C3\u5206\uFF09\u3002",
   "Adds a 200-page crawl, up to 400 subdomains and a 60-second runtime watch. Can take 15 minutes or more.": "200\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3001\u6700\u5927400\u30B5\u30D6\u30C9\u30E1\u30A4\u30F3\u306E\u8ABF\u67FB\u300160\u79D2\u9593\u306E\u5B9F\u884C\u6642\u76E3\u8996\u3092\u8FFD\u52A0\uFF0815\u5206\u4EE5\u4E0A\u304B\u304B\u308B\u5834\u5408\u304C\u3042\u308A\u307E\u3059\uFF09\u3002",
   "I own this site or have permission to test it. ": "\u3053\u306E\u30B5\u30A4\u30C8\u306E\u6240\u6709\u8005\u3001\u307E\u305F\u306F\u8A3A\u65AD\u306E\u8A31\u53EF\u3092\u5F97\u3066\u3044\u307E\u3059\u3002",
-  "Lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups) when it runs on the site. Without this it only reads what any visitor is sent.": "\u30B5\u30A4\u30C8\u4E0A\u3067\u5B9F\u884C\u3059\u308B\u3068\u3001\u4EE3\u8868\u7684\u306A\u6A5F\u5BC6\u30D1\u30B9\uFF08/.git/HEAD\u3001/.env\u3001\u30D0\u30C3\u30AF\u30A2\u30C3\u30D7\u306A\u3069\uFF09\u304C\u516C\u958B\u3055\u308C\u3066\u3044\u306A\u3044\u304B\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002\u672A\u9078\u629E\u306E\u5834\u5408\u306F\u3001\u901A\u5E38\u306E\u8A2A\u554F\u8005\u306B\u9001\u3089\u308C\u308B\u7BC4\u56F2\u3060\u3051\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002",
+  "On the site, lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups). From outside, it sends one request with your cookies for that site, to test CORS. Without this it only reads what any visitor is sent.": "\u30B5\u30A4\u30C8\u4E0A\u3067\u5B9F\u884C\u3059\u308B\u3068\u3001\u4EE3\u8868\u7684\u306A\u6A5F\u5BC6\u30D1\u30B9\uFF08/.git/HEAD\u3001/.env\u3001\u30D0\u30C3\u30AF\u30A2\u30C3\u30D7\u306A\u3069\uFF09\u304C\u516C\u958B\u3055\u308C\u3066\u3044\u306A\u3044\u304B\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002\u5916\u304B\u3089\u306E\u8A3A\u65AD\u3067\u306F\u3001CORS\u3092\u8ABF\u3079\u308B\u305F\u3081\u306B\u305D\u306E\u30B5\u30A4\u30C8\u306ECookie\u3092\u4ED8\u3051\u305F\u30EA\u30AF\u30A8\u30B9\u30C8\u30921\u4EF6\u9001\u308A\u307E\u3059\u3002\u672A\u9078\u629E\u306E\u5834\u5408\u306F\u3001\u901A\u5E38\u306E\u8A2A\u554F\u8005\u306B\u9001\u3089\u308C\u308B\u7BC4\u56F2\u3060\u3051\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002",
   "Allow lookups at public services. ": "\u5916\u90E8\u306E\u516C\u958B\u30B5\u30FC\u30D3\u30B9\u3078\u306E\u7167\u4F1A\u3092\u8A31\u53EF\u3059\u308B\u3002",
   "Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.": "\u30C9\u30E1\u30A4\u30F3\u540D\u3092{services}\u306B\u9001\u4FE1\u3057\u307E\u3059\u3002DNS\u306E\u554F\u3044\u5408\u308F\u305B\u306F\u5E38\u306BHTTPS\u7D4C\u7531\u3067Cloudflare\u307E\u305F\u306FGoogle\u3092\u4F7F\u7528\u3057\u307E\u3059\u3002",
   "Starting": "\u958B\u59CB\u3057\u3066\u3044\u307E\u3059",
@@ -5006,6 +5102,7 @@ function createScannerUi(root, { win = window, askTarget = true, embed = false, 
     root.dispatchEvent(new win.CustomEvent("hotaru:report", { detail: report, bubbles: true, composed: false }));
   }
   function form(message, previous = {}) {
+    root.dispatchEvent(new win.CustomEvent("hotaru:reset", { bubbles: true, composed: false }));
     const target = h(doc, "input", { class: "ht-input", type: "text", name: "target", placeholder: "example.com", autocomplete: "url", spellcheck: "false", autocapitalize: "off", value: previous.target || "", "aria-label": tr("Domain or URL to scan") });
     const profile = previous.profile || "standard";
     const radios = Object.entries(PROFILES).map(([id, p]) => h(
@@ -5037,7 +5134,7 @@ function createScannerUi(root, { win = window, askTarget = true, embed = false, 
       askTarget ? h(doc, "div", { class: "ht-row" }, target, h(doc, "button", { class: "ht-btn ht-btn-primary", type: "submit" }, tr("Scan"))) : null,
       error,
       h(doc, "fieldset", { class: "ht-choices" }, h(doc, "legend", null, tr("How thorough")), radios),
-      h(doc, "label", { class: "ht-check" }, authorized, h(doc, "span", null, tr("I own this site or have permission to test it. "), h(doc, "span", { class: "ht-muted" }, tr("Lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups) when it runs on the site. Without this it only reads what any visitor is sent.")))),
+      h(doc, "label", { class: "ht-check" }, authorized, h(doc, "span", null, tr("I own this site or have permission to test it. "), h(doc, "span", { class: "ht-muted" }, tr("On the site, lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups). From outside, it sends one request with your cookies for that site, to test CORS. Without this it only reads what any visitor is sent.")))),
       h(doc, "label", { class: "ht-check" }, external, h(doc, "span", null, tr("Allow lookups at public services. "), h(doc, "span", { class: "ht-muted" }, tr("Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.", { services: EXTERNAL_SERVICES.filter((s) => s.sends !== "nothing about the site").map((s) => s.name).join(", ") })))),
       askTarget ? null : h(doc, "button", { class: "ht-btn ht-btn-primary ht-btn-wide", type: "submit" }, tr("Scan this page"))
     );

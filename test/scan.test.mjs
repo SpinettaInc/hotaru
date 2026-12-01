@@ -276,3 +276,28 @@ test('review fixes: single-page apps, script-submitted forms, query strings and 
     assert.ok(!JSON.stringify(report.target).includes('abc123'));
     assert.equal(report.score.partial, true);
 });
+
+// Review round 4.
+test('page reading: script types, and a page whose parser is refused', async () => {
+    const { inertDocument } = await import('../src/web/collect.js');
+    const html = '<!doctype html><html><head><title>T</title><!-- <script src="//commented.example/x.js"></script> -->'
+        + '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'">'
+        + '<script type="application/x-javascript" src="https://cdn.example.net/a.js?x=1&amp;y=2"></script>'
+        + '<script type="application/ld+json">{"a":"</div>"}</script>'
+        + '<script type="text/template"><b>not code</b></script>'
+        + '<script>if (a < b) { run("</p>"); }</script></head>'
+        + '<body><p>One<p onclick="go()">Two<form action=http://pay.example/charge method=post><input type=password name=pw><input name=cardnumber></form>'
+        + '<a href="/about.html">About</a><img src=/logo.png></body></html>';
+    // The browser's own parser, and the stand-in used where Trusted Types refuse it, must agree.
+    const real = snapshotDocument(new JSDOM(html).window.document, 'https://shop.example/');
+    const inert = snapshotDocument(inertDocument(html, new JSDOM('').window.document), 'https://shop.example/');
+    for (const snap of [real, inert]) {
+        assert.deepEqual(snap.scripts.map((s) => s.src || 'inline'), ['https://cdn.example.net/a.js?x=1&y=2', 'inline']);
+        assert.match(snap.scripts[1].text, /run\("<\/p>"\)/);
+        assert.equal(snap.metaCsp, "default-src 'self'");
+        assert.equal(snap.forms.length, 1);
+        assert.ok(snap.forms[0].password && snap.forms[0].card && snap.forms[0].insecure);
+        assert.equal(snap.inlineHandlers, 1);
+        assert.deepEqual(snap.links, ['https://shop.example/about.html']);
+    }
+});

@@ -274,6 +274,8 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
     }
 
     function form(message, previous = {}) {
+        // Tells the page around the scanner that the last report is gone.
+        root.dispatchEvent(new win.CustomEvent('hotaru:reset', { bubbles: true, composed: false }));
         const target = h(doc, 'input', { class: 'ht-input', type: 'text', name: 'target', placeholder: 'example.com', autocomplete: 'url', spellcheck: 'false', autocapitalize: 'off', value: previous.target || '', 'aria-label': tr('Domain or URL to scan') });
         const profile = previous.profile || 'standard';
         const radios = Object.entries(PROFILES).map(([id, p]) => h(doc, 'label', { class: 'ht-choice' },
@@ -298,7 +300,7 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
         askTarget ? h(doc, 'div', { class: 'ht-row' }, target, h(doc, 'button', { class: 'ht-btn ht-btn-primary', type: 'submit' }, tr('Scan'))) : null,
         error,
         h(doc, 'fieldset', { class: 'ht-choices' }, h(doc, 'legend', null, tr('How thorough')), radios),
-        h(doc, 'label', { class: 'ht-check' }, authorized, h(doc, 'span', null, tr('I own this site or have permission to test it. '), h(doc, 'span', { class: 'ht-muted' }, tr('Lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups) when it runs on the site. Without this it only reads what any visitor is sent.')))),
+        h(doc, 'label', { class: 'ht-check' }, authorized, h(doc, 'span', null, tr('I own this site or have permission to test it. '), h(doc, 'span', { class: 'ht-muted' }, tr('On the site, lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups). From outside, it sends one request with your cookies for that site, to test CORS. Without this it only reads what any visitor is sent.')))),
         h(doc, 'label', { class: 'ht-check' }, external, h(doc, 'span', null, tr('Allow lookups at public services. '), h(doc, 'span', { class: 'ht-muted' }, tr('Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.', { services: EXTERNAL_SERVICES.filter((s) => s.sends !== 'nothing about the site').map((s) => s.name).join(', ') })))),
         askTarget ? null : h(doc, 'button', { class: 'ht-btn ht-btn-primary ht-btn-wide', type: 'submit' }, tr('Scan this page')));
         // A quick scan never probes files or calls public services, so those two choices are switched off for it.

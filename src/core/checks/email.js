@@ -44,14 +44,24 @@ function mailSetup(ctx) {
 }
 
 /* Counts SPF lookups across includes and redirects, the way a receiver would. */
-async function countLookups(ctx, domain, seen) {
+export async function countLookups(ctx, domain, seen) {
     if (seen.has(domain) || seen.size > 25) { return 0; }
     seen.add(domain);
-    const records = (await ctx.net.txt(domain)).filter((t) => /^v=spf1(\s|$)/i.test(t));
+    let records;
+    try {
+        records = (await ctx.net.txt(domain)).filter((t) => /^v=spf1(\s|$)/i.test(t));
+    } catch (e) {
+        // One included domain that cannot be read should not lose the whole check.
+        if (ctx.signal && ctx.signal.aborted) { throw e; }
+        return 0;
+    }
     if (!records.length) { return 0; }
     const parsed = parseSpf(records[0]);
     let total = parsed.lookups;
-    for (const next of parsed.includes.concat(parsed.redirect ? [parsed.redirect] : [])) {
+    // A redirect only applies when the record has no "all" term.
+    for (const next of parsed.includes.concat(parsed.redirect && !parsed.all ? [parsed.redirect] : [])) {
+        // A macro such as %{i} is filled in by the receiving server for each message. It cannot be looked up here.
+        if (!next || next.includes('%')) { continue; }
         total += await countLookups(ctx, next.toLowerCase(), seen);
     }
     return total;

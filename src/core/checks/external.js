@@ -86,5 +86,5 @@ async function observatory(ctx) {
 
 export const externalChecks = [
     { id: 'transport.certificates', category: 'transport', title: 'Certificates (Certificate Transparency)', weight: 3, needs: ['dns', 'external'], timeout: 120000, run: certificates },
-    { id: 'headers.observatory', category: 'headers', title: 'Mozilla HTTP Observatory', weight: 8, needs: ['external'], timeout: 60000, run: observatory }
+    { id: 'headers.observatory', category: 'headers', title: 'Mozilla HTTP Observatory', weight: 8, needs: ['dns', 'external'], timeout: 60000, run: observatory }
 ];

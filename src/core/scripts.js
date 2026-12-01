@@ -235,6 +235,11 @@ export function advisoriesFromRetire(repo) {
 }
 
 /* Finds library versions with the retire.js URL and file-name patterns. */
+/* "3.5.0.min" is version 3.5.0: the build name that file names carry after the version is not part of it. */
+function cleanVersion(version) {
+    return String(version).replace(/[.-](?:min|slim|prod|production|dev|development|bundle|esm|umd|cjs|module|global|browser)(?:[.-][a-z.]*)?$/i, '').replace(/[-.]$/, '');
+}
+
 export function libsFromRetire(repo, url, head) {
     const found = [];
     const VERSION = '[0-9][0-9.a-z_\\-]+';
@@ -244,15 +249,23 @@ export function libsFromRetire(repo, url, head) {
             for (const pattern of list || []) {
                 if (pattern.length > 300) { continue; }
                 try {
-                    const m = new RegExp(wrap(pattern.replace(/§§version§§/g, VERSION))).exec(subject);
-                    if (m && m[1]) { return m[1]; }
+                    // The first placeholder becomes a named group, so a group earlier in the pattern cannot be taken for the version.
+                    let named = false;
+                    const source = pattern.replace(/\(§§version§§\)|§§version§§/g, () => {
+                        if (named) { return '(?:' + VERSION + ')'; }
+                        named = true;
+                        return '(?<v>' + VERSION + ')';
+                    });
+                    const m = new RegExp(wrap(source)).exec(subject);
+                    const version = m && ((m.groups && m.groups.v) || m[1]);
+                    if (version) { return version; }
                 } catch (e) { /* a pattern this engine cannot compile */ }
             }
             return null;
         };
         const file = String(url).split('?')[0].split('/').pop();
         const version = tryList(ex.uri, url, (p) => p) || tryList(ex.filename, file, (p) => '^' + p + '$') || (head ? tryList(ex.filecontent, head, (p) => p) : null);
-        if (version) { found.push({ name: lib.toLowerCase(), version: version.replace(/[-.]$/, ''), source: 'retire.js pattern' }); }
+        if (version) { found.push({ name: lib.toLowerCase(), version: cleanVersion(version), source: 'retire.js pattern' }); }
     }
     return found;
 }

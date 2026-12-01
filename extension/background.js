@@ -8,7 +8,9 @@
 //     script cannot see. Only names and flags are passed on, never values.
 //
 // Permissions: activeTab gives access to the one tab you click the button on,
-// and only until you leave it. There is no access to other tabs or sites.
+// and only until you leave it. Reading cookie flags needs more than that: the
+// browser asks you, once for each site, whether Hotaru may access it. If you
+// say no, the scan still runs and lists only the cookies page scripts can see.
 //
 // Limit: the scanner runs in the page's own JavaScript world, because it has to
 // see what the page's scripts see. A page that expects Hotaru can therefore
@@ -28,16 +30,27 @@ async function cookieFlags(tab) {
     }
 }
 
+/* Asks for access to this one site, which the cookies API requires. Must be the first thing the click does. */
+async function siteAccess(tab) {
+    try {
+        return await chrome.permissions.request({ origins: [new URL(tab.url).origin + '/*'] });
+    } catch (e) {
+        return false;
+    }
+}
+
 chrome.action.onClicked.addListener(async (tab) => {
     if (!tab.id || !/^https?:/.test(tab.url || '')) { return; }
     const target = { tabId: tab.id };
+    // Before anything else is awaited: the browser only shows the question while the click is fresh.
+    const allowed = await siteAccess(tab);
     try {
         // A second click on the same page reuses the scanner that is already there.
         const [{ result: present }] = await chrome.scripting.executeScript({ target, world: 'MAIN', func: () => Boolean(window.Hotaru && window.Hotaru.open) });
         if (!present) { await chrome.scripting.executeScript({ target, world: 'MAIN', files: ['hotaru.js'] }); }
         // The cookie list goes straight into the scanner as an argument. It is never left on a global for the page to find.
         await chrome.scripting.executeScript({
-            target, world: 'MAIN', args: [await cookieFlags(tab)],
+            target, world: 'MAIN', args: [allowed ? await cookieFlags(tab) : null],
             func: (cookies) => { window.Hotaru.open(window, { cookies }); }
         });
     } catch (e) {

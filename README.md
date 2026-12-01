@@ -17,7 +17,7 @@ Hotaru.downloadPdf(report);                             // built in the browser
 
 ## Why the scan runs in the browser
 
-A hosted scanner pays for every scan with its own CPU, bandwidth and IP reputation. Hotaru moves all of that to the person who wants the result. The server hands out one JavaScript file (about 275 KB, or 190 KB as `hotaru.min.js`) and takes no part in the scan, so a deep scan that crawls 200 pages for fifteen minutes costs the host nothing.
+A hosted scanner pays for every scan with its own CPU, bandwidth and IP reputation. Hotaru moves all of that to the person who wants the result. The server hands out one JavaScript file (about 280 KB, or 190 KB as `hotaru.min.js`) and takes no part in the scan, so a deep scan that crawls 200 pages for fifteen minutes costs the host nothing.
 
 The price is the browser's same-origin policy. A page can read response headers, cookies and script sources only for its own site. Hotaru therefore has two views:
 
@@ -80,7 +80,9 @@ node scripts/ci-scan.mjs https://staging.example.com \
     --json report.json --sarif report.sarif --pdf report.pdf
 ```
 
-The command opens the address in headless Chrome, runs the scan inside the page and exits with 1 when the score or the findings are worse than you allow. As a GitHub Action:
+The command opens the address in headless Chrome, runs the scan inside the page and exits with 1 when the score or the findings are worse than you allow. It needs Node 22 and Chrome or Chromium; set `CHROME_BIN` if Chrome is not in a usual place. `--timeout` is the number of seconds to wait for the scan (900 by default); raise it for the deep profile.
+
+As a GitHub Action (GitHub's own Ubuntu runners already have Chrome; on other runners install it first):
 
 ```yaml
 - uses: SpinettaInc/hotaru@main    # pin a release tag or a commit once you rely on it
@@ -88,6 +90,7 @@ The command opens the address in headless Chrome, runs the scan inside the page 
     url: https://staging.example.com
     authorized: 'true'
     fail-on: high
+    # timeout: '1800'    # seconds, for profile: deep
 - uses: actions/upload-artifact@v4
   if: always()
   with:
@@ -121,7 +124,7 @@ Grades: A+ from 95, A from 85, B from 70, C from 55, D from 40, F below. The cod
 ## What leaves the browser
 
 - **To the Hotaru site:** nothing about your scan. The page only asks it for its own files, for example the scanner code when you press "Copy the scanner code".
-- **To the scanned site:** GET requests for its pages, scripts, `sitemap.xml` and `security.txt`. From outside, the permission box adds one request that carries your cookies for that site, to test whether it lets other origins read logged-in responses. With `authorized: true` (the permission box) and Hotaru running on the site, also the fixed list of paths in `src/core/checks/exposure.js`, up to six of the site's own asset folders and its own source maps, three at a time with a pause between. The quick profile never probes. Responses are matched against a signature and discarded. Hotaru does not submit forms, log in, or send attack payloads, and the crawler sends no cookies unless you pass `crawlAsUser: true`, and skips links that look like they change state (logout, delete, add to cart).
+- **To the scanned site:** GET requests for its pages, scripts, `sitemap.xml` and `security.txt`. From outside, the permission box adds one request that carries your cookies for that site, to test whether it lets other origins read logged-in responses. With `authorized: true` (the permission box) and Hotaru running on the site, also the fixed list of paths in `src/core/checks/exposure.js`, up to six of the site's own asset folders, its own source maps, and, when the page looks like WordPress or Drupal, a few of that system's well-known addresses (`/wp-json/wp/v2/users`, `/xmlrpc.php`, `/readme.html`, `/core/CHANGELOG.txt`, `/core/install.php`), three at a time with a pause between. The quick profile never probes. Responses are matched against a signature and discarded. Hotaru does not submit forms, log in, or send attack payloads, and the crawler sends no cookies unless you pass `crawlAsUser: true`, and skips links that look like they change state (logout, delete, add to cart).
 - **To public services:** DNS questions to Cloudflare or Google over HTTPS. With lookups allowed, the domain name goes to Mozilla HTTP Observatory, Cert Spotter and RDAP (rdap.org and the domain's registry), and the retire.js list is downloaded from GitHub. Pass `external: false` to skip these.
 - **About visitors:** nothing. Form values and cookie values are never read. Storage values are matched against token patterns in memory and only the key name and the kind of token are kept. The page address is reported without its query string. Keys found in source are masked in the report.
 
@@ -143,7 +146,7 @@ Grades: A+ from 95, A from 85, B from 70, C from 55, D from 40, F below. The cod
 const report = await Hotaru.scan({
     target: 'example.com',      // omit to scan the current page
     profile: 'standard',        // quick | standard | deep
-    authorized: false,          // true enables file probes (inside view only)
+    authorized: false,          // true: you may test this site. Enables file probes (inside view) and the CORS test with cookies (outside view)
     external: true,             // false forbids third-party lookups
     signal: controller.signal,  // AbortSignal to stop
     onEvent: (e) => {},         // collect | start | check-start | check-progress | check-end | done

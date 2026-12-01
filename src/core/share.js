@@ -99,8 +99,9 @@ export async function decodeShare(fragment, checks, finalize) {
     const results = [];
     for (const row of data.r.slice(0, 200)) {
         const check = Array.isArray(row) ? known.get(row[0]) : null;
-        const status = STATUSES[row && row[1]];
-        const severity = SEVERITIES[row && row[2]];
+        // Indexes only: a name such as "toString" would otherwise find a method of the array.
+        const status = check && Number.isInteger(row[1]) ? STATUSES[row[1]] : null;
+        const severity = check && Number.isInteger(row[2]) ? SEVERITIES[row[2]] : null;
         // One row per check: repeated rows would inflate the count of checks that ran.
         if (!check || !status || !severity || results.some((r) => r.id === check.id)) { continue; }
         results.push({

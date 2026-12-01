@@ -34,9 +34,10 @@ async function cookies(ctx) {
         : 'HttpOnly cookies are hidden from page scripts and are not listed here.';
     if (!issues.length) {
         const seen = complete ? plural(all.length, 'cookie') + ' checked' : plural(readable.length, 'script-readable cookie') + ' checked';
-        return pass(all.length ? seen + '. No session cookie is readable by scripts and no flag is missing.' : 'No cookies are set for this page.', { evidence: [note] });
+        return pass(all.length ? seen + '. No session cookie is readable by scripts and no flag is missing.' : (complete ? 'No cookies are set for this page.' : 'No cookie that scripts can read is set for this page.'), { evidence: [note] });
     }
-    return fromIssues(issues.slice(0, 12), '', {
+    return fromIssues(issues, '', {
+        max: 12,
         summary: plural(issues.length, 'cookie issue') + ' across ' + plural(complete ? all.length : readable.length, complete ? 'cookie' : 'script-readable cookie') + '.',
         evidence: [note],
         refs: ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security']

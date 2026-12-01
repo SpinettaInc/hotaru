@@ -144,6 +144,8 @@ function cover(flow, report) {
     }
     let noteY = 312;
     const notes = [];
+    if (report.shared) { notes.push('This report was opened from a link. It was not produced by a scan in the browser that made this file, and the link could have been edited.'); }
+    if (report.sample) { notes.push('Sample report from a test site built to fail. It is not a scan of a real site.'); }
     if (s.capped) { notes.push(s.capReason); }
     if (report.cancelled) { notes.push('The scan was stopped early, so this report is partial.'); }
     if (report.mode === 'remote') { notes.push('This scan ran from outside the site, so it covers DNS, email, certificates and public services only. Run Hotaru on the site itself to check headers, scripts, cookies and files.'); }
@@ -300,7 +302,7 @@ function method(flow, report) {
     flow.section('Appendix B: how this report was made');
     const active = report.capabilities.includes('active');
     const parts = [
-        ['Where it ran', 'Hotaru ran in the web browser of the person who started the scan. Every request went from that browser to the site or to a public service. No scanning server was involved, and this file was generated on the same device.'],
+        ['Where it ran', report.shared ? 'The contents of this report came from a share link, not from a scan in the browser that made this file. Hotaru cannot confirm who ran the scan or that the findings were not edited. To rely on them, run the scan again.' : 'Hotaru ran in the web browser of the person who started the scan. Every request went from that browser to the site or to a public service. No scanning server was involved, and this file was generated on the same device.'],
         ['How the score works', 'Each check that passed, warned or failed counts with a weight: a pass scores 1, a warning 0.5 and a failure 0, unless the check gives a partial score. An area score is the weighted average of its checks. The overall score is the weighted average of the areas that were checked. One critical failure caps the score at 39 and one high failure at 69. Grades: A+ from 95, A from 85, B from 70, C from 55, D from 40, F below.'],
         ['What was not checked', 'A browser can read response headers, cookies and scripts only for the site it is running on, so a scan from outside covers DNS, email, certificates and public services. Checks that did not run are listed as "not checked" and count neither for nor against the score.'],
         ['Limits', 'This is an automated review of configuration and of what a browser can see. It does not log in, exploit anything or test server-side code, so it cannot find SQL injection, broken access control or flaws in business logic. Script findings come from pattern matching and need a person to confirm them. Malicious scripts often act only for some visitors or at certain hours, so a clean scan does not prove a site is clean. Cookies with the HttpOnly flag and the TLS configuration are not visible to a script in the page.'],

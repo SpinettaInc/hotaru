@@ -15,9 +15,9 @@
   "crawl"
  ],
  "cancelled": false,
- "startedAt": "2026-12-01T05:07:54.331Z",
- "finishedAt": "2026-12-01T05:07:55.995Z",
- "durationMs": 1664,
+ "startedAt": "2026-12-01T05:31:57.305Z",
+ "finishedAt": "2026-12-01T05:31:58.970Z",
+ "durationMs": 1665,
  "requests": 45,
  "results": [
   {
@@ -131,7 +131,7 @@
    "refs": [
     "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy"
    ],
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "headers.permissions",
@@ -149,7 +149,7 @@
    "refs": [
     "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy"
    ],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "headers.isolation",
@@ -225,11 +225,11 @@
    "long": false,
    "status": "skip",
    "severity": "info",
-   "summary": "Third-party lookups are switched off.",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
    "evidence": [],
    "actions": [],
    "refs": [],
-   "skippedFor": "external",
+   "skippedFor": "dns",
    "durationMs": 0
   },
   {
@@ -392,7 +392,7 @@
     "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity"
    ],
    "score": 0,
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "scripts.sinks",
@@ -417,7 +417,7 @@
     "https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html"
    ],
    "score": 0.6,
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "scripts.drift",
@@ -433,7 +433,7 @@
    "refs": [],
    "data": {
     "baseline": {
-     "when": "2026-12-01T05:07:54.351Z",
+     "when": "2026-12-01T05:31:57.326Z",
      "scripts": {
       "https://code.jquery.com/jquery-1.12.4.min.js": "668b046d12db350ccba6728890476b3efee53b2f42dbb84743e5e9f1ae0cc404",
       "http://weak-shop.test/app.js": "bc96195a55c63e92413b8ee7d4a439fa2fe479de4446a6528636a652499259e2",
@@ -513,7 +513,7 @@
     "Add secret scanning to your build so keys cannot be shipped again."
    ],
    "refs": [],
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "content.mixed",
@@ -527,7 +527,7 @@
    "evidence": [],
    "actions": [],
    "refs": [],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "content.forms",
@@ -646,7 +646,7 @@
      "/.env"
     ]
    },
-   "durationMs": 1634
+   "durationMs": 1636
   },
   {
    "id": "exposure.listing",
@@ -660,7 +660,7 @@
    "evidence": [],
    "actions": [],
    "refs": [],
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "exposure.sourcemaps",
@@ -679,7 +679,7 @@
     "This is low risk on its own, but search the original source for secrets and internal URLs."
    ],
    "refs": [],
-   "durationMs": 133
+   "durationMs": 134
   },
   {
    "id": "exposure.securitytxt",
@@ -699,7 +699,7 @@
    "refs": [
     "https://securitytxt.org/"
    ],
-   "durationMs": 18
+   "durationMs": 17
   },
   {
    "id": "email.spf",
@@ -931,7 +931,7 @@
     "pages": 2,
     "queued": 0
    },
-   "durationMs": 421
+   "durationMs": 422
   },
   {
    "id": "content.crawl",
@@ -960,7 +960,7 @@
     ],
     "newHosts": []
    },
-   "durationMs": 413
+   "durationMs": 420
   },
   {
    "id": "runtime.monitor",

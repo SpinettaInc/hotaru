@@ -62,7 +62,9 @@ async function caa(ctx) {
     }
     for (const name of names) {
         const records = await ctx.net.records(name, 'CAA');
-        if (!records.length) { continue; }
+        // Only issue and issuewild limit who may issue. A record set with iodef alone limits nothing.
+        // Cloudflare can answer in hex ("\\# ..."), which is taken as a restriction since it cannot be read here.
+        if (!records.some((r) => /issue(?:wild)?\b|^\\#/.test(r))) { continue; }
         const issuers = unique(records.map((r) => (r.match(/issue(?:wild)?\s+"([^"]*)"/) || [])[1]).filter((v) => v !== undefined));
         const evidence = records.map((r) => name + ' CAA ' + r);
         if (!records.some((r) => /iodef/.test(r))) {

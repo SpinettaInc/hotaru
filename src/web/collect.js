@@ -1,7 +1,7 @@
 // Takes a snapshot of a page for the checks to read. This is the only place
 // that touches the document being scanned. It reads; it never changes the page.
 //
-// Privacy: form values are never read. Cookie and storage values are matched
+// Privacy: form values and cookie values are never read. Storage values are matched
 // against token patterns in memory and only the key name and the kind of token
 // are kept.
 
@@ -15,7 +15,8 @@ let extensionCookies = null;
 export function setExtensionCookies(list) {
     extensionCookies = Array.isArray(list) ? list : null;
 }
-const NON_SCRIPT_TYPE = /json|template|html|importmap|speculationrules|x-|text\/plain/i;
+// The type values browsers run as JavaScript. Anything else (JSON, templates, import maps) is data.
+const SCRIPT_TYPE = /^(?:module|(?:text|application)\/(?:x-)?(?:java|ecma)script|text\/(?:javascript1\.[0-5]|jscript|livescript))$/i;
 const CARD_FIELD = /card.?num|cc.?num|ccnum|cardnumber|cvv|cvc|card.?code|security.?code/i;
 
 function abs(url, base) {
@@ -42,8 +43,8 @@ function readScripts(context) {
     let inlineIndex = 0;
     let extensionScripts = 0;
     for (const el of all('script')) {
-        const type = el.getAttribute('type') || '';
-        if (type && NON_SCRIPT_TYPE.test(type)) { continue; }
+        const type = (el.getAttribute('type') || '').split(';')[0].trim();
+        if (type && !SCRIPT_TYPE.test(type)) { continue; }
         const srcAttr = el.getAttribute('src');
         const src = srcAttr ? abs(srcAttr, baseUrl) : '';
         // Scripts injected by the scanning person's own browser extensions are not part of the site.
@@ -164,7 +165,8 @@ function countInlineHandlers(elements, inOwnUi) {
     for (const el of elements.slice(0, 8000)) {
         if (inOwnUi(el)) { continue; }
         for (const attr of Array.from(el.attributes || [])) {
-            if (/^on[a-z]+$/.test(attr.name)) { inlineHandlers++; break; }
+            // inert-on*: how inertDocument() below keeps handlers it must not set for real.
+            if (/^(?:inert-)?on[a-z]+$/.test(attr.name)) { inlineHandlers++; break; }
         }
     }
     return inlineHandlers;
@@ -422,8 +424,79 @@ export async function collectPage(win, net, onProgress) {
     return snap;
 }
 
-/* Light snapshot of fetched HTML, for the crawler. */
-export function parseHtml(html, url) {
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    return snapshotDocument(doc, url);
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const TEXT_TAGS = new Set(['script', 'style', 'textarea', 'title']);
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const decode = (text) => text.replace(/&(amp|lt|gt|quot|apos|#39|#x27);/gi, (m, name) => ENTITIES[name.toLowerCase()] || "'");
+
+/*
+ * Builds a tree for a crawled page without the browser's HTML parser. A page that enforces Trusted Types
+ * refuses DOMParser, innerHTML and document.write. The elements here live in a made-up namespace, so they
+ * are plain data: nothing loads, nothing runs, and no Trusted Types rule applies. Selectors and getAttribute
+ * work on them as usual, which is all snapshotDocument needs.
+ */
+export function inertDocument(html, doc) {
+    const out = doc.implementation.createHTMLDocument('');
+    const stack = [out.body];
+    const tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+    let made = 0;
+    let m;
+    while ((m = tag.exec(html)) && made < 20000) {
+        if (!m[2]) { continue; }
+        const name = m[2].toLowerCase();
+        if (m[1]) {
+            // An end tag closes the nearest open element of that name, and whatever was left open inside it.
+            for (let i = stack.length - 1; i > 0; i--) {
+                if (stack[i].localName === name) { stack.length = i; break; }
+            }
+            continue;
+        }
+        let el;
+        try {
+            el = out.createElementNS('urn:hotaru:inert', name);
+        } catch (e) {
+            continue;
+        }
+        const attr = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+        let a;
+        while ((a = attr.exec(m[3]))) {
+            const key = a[1].toLowerCase();
+            const value = decode(a[2] !== undefined ? a[2] : a[3] !== undefined ? a[3] : a[4] || '');
+            try {
+                // Event handlers are stored under another name: they only need to be counted.
+                el.setAttribute(/^on[a-z]+$/.test(key) ? 'inert-' + key : key, value);
+            } catch (e) { /* a name that is not valid for an attribute */ }
+        }
+        stack[stack.length - 1].appendChild(el);
+        made++;
+        if (TEXT_TAGS.has(name)) {
+            const close = new RegExp('</' + name + '[\\s/>]', 'gi');
+            close.lastIndex = tag.lastIndex;
+            const end = close.exec(html);
+            el.textContent = html.slice(tag.lastIndex, end ? end.index : html.length);
+            tag.lastIndex = end ? end.index : html.length;
+        } else if (!VOID_TAGS.has(name) && stack.length < 200) {
+            stack.push(el);
+        }
+    }
+    return out;
+}
+
+let parserRefused = false;
+
+/*
+ * Reads a crawled page from its HTML text. Nothing in it is loaded or run.
+ *   inert  true when the page is known to enforce Trusted Types, so the browser's parser is not even tried
+ */
+export function parseHtml(html, url, { inert = false } = {}) {
+    let doc = null;
+    if (!inert && !parserRefused) {
+        try {
+            doc = new DOMParser().parseFromString(html, 'text/html');
+        } catch (e) {
+            // Trusted Types are enforced on this page, so the browser's parser is off limits. It is not tried again.
+            parserRefused = true;
+        }
+    }
+    return snapshotDocument(doc || inertDocument(html, document), url);
 }

@@ -275,3 +275,33 @@ test('engine keeps a weight of zero, and such checks are not counted', async () 
     assert.equal(s.counted, 1);
     assert.equal(s.score, 0);
 });
+
+// Review round 4.
+test('libraries: a build name after the version is not part of it', () => {
+    const repo = { jquery: { vulnerabilities: [{ below: '3.5.0', identifiers: { CVE: ['CVE-2020-11022'] } }], extractors: { filename: ['jquery-(§§version§§)(\\.min)?\\.js'], uri: ['/(jquery|jq)/(§§version§§)/jquery(\\.min)?\\.js'] } } };
+    assert.equal(libsFromRetire(repo, 'https://cdn.example/jquery-3.5.0.min.js', '')[0].version, '3.5.0');
+    assert.equal(libsFromRetire(repo, 'https://cdn.example/jquery-3.5.0.slim.min.js', '')[0].version, '3.5.0');
+    assert.equal(libsFromRetire(repo, 'https://cdn.example/jquery-3.5.0-beta.1.js', '')[0].version, '3.5.0-beta.1');
+    // A group earlier in the pattern is not taken for the version.
+    assert.equal(libsFromRetire(repo, 'https://cdn.example/libs/jq/1.9.1/jquery.min.js', '')[0].version, '1.9.1');
+    const libs = libsFromRetire(repo, 'https://cdn.example/jquery-3.5.0.min.js', '');
+    assert.equal(vulnerableLibs(libs, advisoriesFromRetire(repo)).length, 0);
+});
+
+test('fromIssues keeps the worst findings when the list is cut', () => {
+    const issues = Array.from({ length: 15 }, (v, i) => ({ severity: 'medium', text: 'm' + i, action: 'fix m' })).concat([{ severity: 'critical', text: 'key', action: 'revoke' }]);
+    const r = fromIssues(issues, '', { max: 5 });
+    assert.equal(r.severity, 'critical');
+    assert.equal(r.evidence.length, 5);
+    assert.equal(r.evidence[0], 'key');
+    assert.equal(r.max, undefined);
+});
+
+test('SPF: macros are not looked up and one unreadable include does not lose the check', async () => {
+    const { countLookups } = await import('../src/core/checks/email.js');
+    const asked = [];
+    const records = { 'a.example': ['v=spf1 include:%{i}._ip.%{d}._spf.vendor.example include:b.example include:broken.example ~all'], 'b.example': ['v=spf1 mx redirect=never.example -all'] };
+    const ctx = { net: { txt: async (name) => { asked.push(name); if (name === 'broken.example') { throw new Error('HTTP 400'); } return records[name] || []; } } };
+    assert.equal(await countLookups(ctx, 'a.example', new Set()), 5);
+    assert.deepEqual(asked, ['a.example', 'b.example', 'broken.example']);
+});

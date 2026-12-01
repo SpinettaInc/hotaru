@@ -171,11 +171,15 @@ test('interface translation falls back to English', () => {
     assert.equal(en.translated, false);
 });
 
-test('the extension manifest asks for nothing beyond the active tab', () => {
+test('the extension manifest grants no site access at install time', () => {
     const manifest = JSON.parse(fs.readFileSync(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
     assert.equal(manifest.manifest_version, 3);
     assert.deepEqual(manifest.permissions.slice().sort(), ['activeTab', 'cookies', 'scripting']);
     assert.equal(manifest.host_permissions, undefined);
+    // Site access is asked for one site at a time, on click. The cookies API does not work without it.
+    assert.deepEqual(manifest.optional_host_permissions, ['https://*/*', 'http://*/*']);
+    const background = fs.readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8');
+    assert.match(background, /permissions\.request\(\{ origins: \[new URL\(tab\.url\)\.origin \+ '\/\*'\] \}\)/);
     assert.ok(fs.existsSync(new URL('../extension/hotaru.js', import.meta.url)));
 });
 
@@ -269,4 +273,23 @@ test('a leaked key in an inline script is counted once', async () => {
     const inline = 'var k = "' + key + '";';
     const report = await sampleReport({ html: '<html><script>' + inline + '</script></html>', scripts: [{ src: '', inline: true, index: 1, host: '', thirdParty: false, text: inline }] }, { scan: { only: ['exposure.secrets'] } });
     assert.match(byId(report, 'exposure.secrets').summary, /^1 secret key is published/);
+});
+
+// Review round 4.
+test('share links: a status that is not an index is dropped, and the PDF says where a shared report came from', async () => {
+    const { buildPdf } = await import('../src/core/report/report.js');
+    const deflate = async (obj) => {
+        const cs = new CompressionStream('deflate-raw');
+        const w = cs.writable.getWriter();
+        w.write(new TextEncoder().encode(JSON.stringify(obj)));
+        w.close();
+        const bytes = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+        return 'r=' + Buffer.from(bytes).toString('base64url');
+    };
+    const forged = await deflate({ v: 1, t: { url: 'https://victim.example/' }, r: [['headers.csp', 'toString', 'constructor', 'x', [], [], []], ['headers.framing', 0, 1, 'Forged finding', [], [], []]] });
+    const report = await decodeShare(forged, ALL_CHECKS, finalizeReport);
+    assert.deepEqual(report.results.map((r) => r.id), ['headers.framing']);
+    const text = Buffer.from(buildPdf(report)).toString('latin1');
+    assert.match(text, /opened from a link/);
+    assert.doesNotMatch(text, /ran in the web browser of the person who started the scan/);
 });
