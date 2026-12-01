@@ -141,7 +141,7 @@ async function frames(ctx) {
             actions: ['Add sandbox="allow-scripts allow-same-origin" (plus only what the embed needs) to each third-party iframe.', 'List expected frame hosts in the CSP frame-src directive.']
         });
     }
-    return pass(list.length ? plural(list.length, 'frame') + ' on the page, none hidden or unsandboxed from a third party.' : 'The page has no frames.');
+    return pass(list.length ? plural(list.length, 'frame') + ' on the page. No third-party frame is hidden or unsandboxed.' : 'The page has no frames.');
 }
 
 async function inline(ctx) {

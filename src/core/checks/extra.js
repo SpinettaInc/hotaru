@@ -118,7 +118,7 @@ async function cms(ctx) {
     const note = active || kind === 'shopify' ? [] : ['Platform-specific paths were not requested. Tick the permission box and run a standard scan to check them.'];
     // Nothing was requested, so there is nothing to pass. Shopify has no paths of its own to check.
     if (!issues.length && (!active || kind === 'shopify')) {
-        return info(name + ' was recognised. ' + (kind === 'shopify' ? 'Shopify hosts the platform, so there are no platform paths to check.' : 'Its platform-specific paths were not checked.'), { evidence: note, data: { cms: kind, generator, probed: false } });
+        return info(name + ' was recognised. ' + (kind === 'shopify' ? 'It is a hosted platform, so there are no paths of its own to check.' : 'Its platform-specific paths were not checked.'), { evidence: note, data: { cms: kind, generator, probed: false } });
     }
     return fromIssues(issues, name + ' was recognised and no platform-specific exposure was found.', { evidence: note, data: { cms: kind, generator, probed: active } });
 }

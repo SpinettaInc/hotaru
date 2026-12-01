@@ -218,6 +218,12 @@ async function cors(ctx) {
         const acao = header(ctx, 'access-control-allow-origin');
         const acac = header(ctx, 'access-control-allow-credentials');
         if (!acao) { return pass('The page does not open itself to other origins with CORS.'); }
+        if (acao.trim() === '*' && acac && /true/i.test(acac)) {
+            return warn('low', 'The page sends Access-Control-Allow-Origin: * together with Access-Control-Allow-Credentials: true. Browsers refuse that pair, so the configuration does not do what was intended.', {
+                evidence: ['Access-Control-Allow-Origin: *', 'Access-Control-Allow-Credentials: ' + acac],
+                actions: ['If other sites need logged-in access, answer with a fixed list of origins instead of *. If they do not, remove Access-Control-Allow-Credentials.']
+            });
+        }
         if (acao.trim() === '*' && !(acac && /true/i.test(acac))) {
             return info('Access-Control-Allow-Origin: * on the page. Fine for public content, wrong for anything that depends on who is logged in.', { evidence: ['Access-Control-Allow-Origin: *'] });
         }
@@ -250,7 +256,7 @@ async function cors(ctx) {
         } catch (unreachable) {
             return info('The site could not be reached, so cross-origin access was not tested.');
         }
-        return pass('Other origins cannot read responses from this site.' + (ctx.options.authorized ? '' : ' Tested without cookies. Tick the permission box to also test a request that carries them.'));
+        return pass('Other origins cannot read responses from this site.' + (ctx.options.authorized ? '' : ' Tested without cookies. Tick the permission box and run a standard or deep scan to also test a request that carries them.'));
     }
 }
 

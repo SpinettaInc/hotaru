@@ -316,3 +316,22 @@ test('crawl reads a page once however many links redirect to it, and an unprobed
     assert.equal(cms.status, 'info');
     assert.match(cms.summary, /not checked/);
 });
+
+// Review round 7.
+test('the form keeps the boxes as they were left when a quick scan greys them out', async () => {
+    const { JSDOM } = await import('jsdom');
+    const { createScannerUi } = await import('../src/web/ui.js');
+    const win = new JSDOM('<div id="m"></div>', { url: 'https://app.example/' }).window;
+    const mount = win.document.getElementById('m');
+    const seen = [];
+    createScannerUi(mount, { win, scan: async (options) => { seen.push(options); return finalizeReport({ tool: 'Hotaru', version: 't', target: { url: 'https://shop.example/', host: 'shop.example', origin: 'https://shop.example' }, mode: 'remote', profile: options.profile, authorized: false, capabilities: [], cancelled: false, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), durationMs: 1, requests: 0, results: [] }); } });
+    mount.querySelector('input[name=target]').value = 'shop.example';
+    mount.querySelector('input[value=quick]').click();
+    mount.querySelector('form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // The quick scan itself asks no public service.
+    assert.equal(seen[0].external, false);
+    const again = Array.from(mount.querySelectorAll('button')).find((b) => b.textContent === 'New scan');
+    again.click();
+    assert.equal(mount.querySelector('input[name=external]').checked, true);
+});

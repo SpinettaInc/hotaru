@@ -258,8 +258,9 @@ export function renderReport(doc, report, { onAgain, embed, lang, banner } = {})
  *   embed      true inside the on-page panel
  *   lang       interface language, defaults to the page's
  *   fromLink   true to open a report carried in the page address (#r=...) when there is one
+ *   scan       the function that runs the scan; only tests replace it
  */
-export function createScannerUi(root, { win = window, askTarget = true, embed = false, lang, fromLink = false } = {}) {
+export function createScannerUi(root, { win = window, askTarget = true, embed = false, lang, fromLink = false, scan: runScan = scan } = {}) {
     const doc = win.document;
     const tr = translator(lang || doc.documentElement.lang);
     let controller = null;
@@ -298,7 +299,8 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
                 target.focus();
                 return;
             }
-            run(options);
+            // The form remembers the boxes as the person left them. A quick scan greys two of them out without unticking them.
+            run(options, { ...options, authorized: authorized.checked, external: external.checked });
         } },
         askTarget ? h(doc, 'div', { class: 'ht-row' }, target, h(doc, 'button', { class: 'ht-btn ht-btn-primary', type: 'submit' }, tr('Scan'))) : null,
         error,
@@ -320,7 +322,8 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
         if (askTarget && !embed && !fromLink) { target.focus({ preventScroll: true }); }
     }
 
-    async function run(options) {
+    /* `options` go to the scan. `state` is what the form shows again afterwards. */
+    async function run(options, state = options) {
         if (stopped) { return; }
         controller = new AbortController();
         const rows = new Map();
@@ -355,11 +358,11 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
             }
         };
         try {
-            const report = await scan({ ...options, window: win, signal: controller.signal, onEvent });
-            if (!stopped) { showReport(report, options); }
+            const report = await runScan({ ...options, window: win, signal: controller.signal, onEvent });
+            if (!stopped) { showReport(report, state); }
         } catch (err) {
             if (stopped) { return; }
-            form(tr('The scan could not run: ') + (err && err.message ? err.message : String(err)), options);
+            form(tr('The scan could not run: ') + (err && err.message ? err.message : String(err)), state);
         }
     }
 

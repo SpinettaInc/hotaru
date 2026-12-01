@@ -80,7 +80,7 @@ node scripts/ci-scan.mjs https://staging.example.com \
     --json report.json --sarif report.sarif --pdf report.pdf
 ```
 
-The command opens the address in headless Chrome, runs the scan inside the page and exits with 1 when the score or the findings are worse than you allow. It needs Node 22 and Chrome or Chromium; set `CHROME_BIN` if Chrome is not in a usual place. `--timeout` is the number of seconds to wait for the scan (900 by default); raise it for the deep profile.
+The command opens the address in headless Chrome, runs the scan inside the page and exits with 1 when the score or the findings are worse than you allow, or with 2 when the arguments are wrong or the scan could not run. `--csv` writes the spreadsheet export. It needs Node 22 and Chrome or Chromium; set `CHROME_BIN` if Chrome is not in a usual place. `--timeout` is the number of seconds to wait for the scan (900 by default); raise it for the deep profile.
 
 As a GitHub Action (GitHub's own Ubuntu runners already have Chrome; on other runners install it first):
 
@@ -172,6 +172,7 @@ await Hotaru.shareLink(report, 'https://your-host/');   // link with the report 
 await Hotaru.reportFromLink(location.hash);             // report or null
 Hotaru.downloadCsv(report);
 Hotaru.downloadSarif(report);
+// Everything here runs in a browser. From Node or a terminal, use scripts/ci-scan.mjs, which drives Chrome.
 // The four below exist on the browser bundle (hotaru.js, hotaru.mjs) only, not on the package entry point.
 Hotaru.open();                  // the on-page panel
 Hotaru.createScannerUi(element, { askTarget: true });   // the form, progress and report, in your page

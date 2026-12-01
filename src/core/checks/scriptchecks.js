@@ -195,7 +195,7 @@ async function deadHosts(ctx) {
             actions: ['Remove the tags that load from these hosts.', 'If you still need the code, host a reviewed copy yourself.']
         });
     }
-    return pass('All ' + plural(hosts.length, 'third-party host') + ' used by the page resolve and none is on the built-in list of compromised domains.');
+    return pass(hosts.length === 1 ? 'The one third-party host the page uses resolves and is not on the built-in list of compromised domains.' : 'All ' + hosts.length + ' third-party hosts the page uses resolve and none is on the built-in list of compromised domains.');
 }
 
 /* Compares this scan with the one stored in this browser last time. */
@@ -222,7 +222,8 @@ async function drift(ctx) {
     const headers = readable ? Object.keys(now.headers).filter((h) => before.headers && h in before.headers && before.headers[h] !== now.headers[h]) : [];
     const total = added.length + removed.length + changed.length + headers.length;
     const since = ' since the scan of ' + String(before.when).slice(0, 10);
-    if (!total) { return pass('No scripts were added, removed or changed and the security headers are the same' + since + '.'); }
+    const compared = readable && Boolean(before.headers);
+    if (!total) { return pass('No scripts were added, removed or changed' + (compared ? ' and the security headers are the same' : '') + since + '.' + (compared ? '' : ' The headers could not be compared.')); }
     const evidence = []
         .concat(added.map((s) => 'New script: ' + truncate(s, 100)))
         .concat(changed.map((s) => 'Content changed: ' + truncate(s, 100)))

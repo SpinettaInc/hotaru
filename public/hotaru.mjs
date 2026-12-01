@@ -1337,6 +1337,12 @@ async function cors(ctx) {
     if (!acao) {
       return pass("The page does not open itself to other origins with CORS.");
     }
+    if (acao.trim() === "*" && acac && /true/i.test(acac)) {
+      return warn("low", "The page sends Access-Control-Allow-Origin: * together with Access-Control-Allow-Credentials: true. Browsers refuse that pair, so the configuration does not do what was intended.", {
+        evidence: ["Access-Control-Allow-Origin: *", "Access-Control-Allow-Credentials: " + acac],
+        actions: ["If other sites need logged-in access, answer with a fixed list of origins instead of *. If they do not, remove Access-Control-Allow-Credentials."]
+      });
+    }
     if (acao.trim() === "*" && !(acac && /true/i.test(acac))) {
       return info("Access-Control-Allow-Origin: * on the page. Fine for public content, wrong for anything that depends on who is logged in.", { evidence: ["Access-Control-Allow-Origin: *"] });
     }
@@ -1370,7 +1376,7 @@ async function cors(ctx) {
     } catch (unreachable) {
       return info("The site could not be reached, so cross-origin access was not tested.");
     }
-    return pass("Other origins cannot read responses from this site." + (ctx.options.authorized ? "" : " Tested without cookies. Tick the permission box to also test a request that carries them."));
+    return pass("Other origins cannot read responses from this site." + (ctx.options.authorized ? "" : " Tested without cookies. Tick the permission box and run a standard or deep scan to also test a request that carries them."));
   }
 }
 var headerChecks = [
@@ -1915,7 +1921,7 @@ async function frames(ctx) {
       actions: ['Add sandbox="allow-scripts allow-same-origin" (plus only what the embed needs) to each third-party iframe.', "List expected frame hosts in the CSP frame-src directive."]
     });
   }
-  return pass(list2.length ? plural(list2.length, "frame") + " on the page, none hidden or unsandboxed from a third party." : "The page has no frames.");
+  return pass(list2.length ? plural(list2.length, "frame") + " on the page. No third-party frame is hidden or unsandboxed." : "The page has no frames.");
 }
 async function inline(ctx) {
   const handlers = ctx.page.inlineHandlers || 0;
@@ -2156,7 +2162,7 @@ async function deadHosts(ctx) {
       actions: ["Remove the tags that load from these hosts.", "If you still need the code, host a reviewed copy yourself."]
     });
   }
-  return pass("All " + plural(hosts.length, "third-party host") + " used by the page resolve and none is on the built-in list of compromised domains.");
+  return pass(hosts.length === 1 ? "The one third-party host the page uses resolves and is not on the built-in list of compromised domains." : "All " + hosts.length + " third-party hosts the page uses resolve and none is on the built-in list of compromised domains.");
 }
 async function drift(ctx) {
   const scripts = scriptsOf(ctx).filter((s) => !s.inline);
@@ -2184,8 +2190,9 @@ async function drift(ctx) {
   const headers = readable ? Object.keys(now.headers).filter((h2) => before.headers && h2 in before.headers && before.headers[h2] !== now.headers[h2]) : [];
   const total = added.length + removed.length + changed.length + headers.length;
   const since = " since the scan of " + String(before.when).slice(0, 10);
+  const compared = readable && Boolean(before.headers);
   if (!total) {
-    return pass("No scripts were added, removed or changed and the security headers are the same" + since + ".");
+    return pass("No scripts were added, removed or changed" + (compared ? " and the security headers are the same" : "") + since + "." + (compared ? "" : " The headers could not be compared."));
   }
   const evidence = [].concat(added.map((s) => "New script: " + truncate(s, 100))).concat(changed.map((s) => "Content changed: " + truncate(s, 100))).concat(removed.map((s) => "Removed script: " + truncate(s, 100))).concat(headers.map((h2) => "Header changed: " + h2 + (now.headers[h2] ? "" : " (now missing)")));
   const lostHeader = headers.some((h2) => !now.headers[h2]);
@@ -2828,7 +2835,7 @@ async function cms(ctx) {
   }
   const note = active || kind === "shopify" ? [] : ["Platform-specific paths were not requested. Tick the permission box and run a standard scan to check them."];
   if (!issues.length && (!active || kind === "shopify")) {
-    return info(name + " was recognised. " + (kind === "shopify" ? "Shopify hosts the platform, so there are no platform paths to check." : "Its platform-specific paths were not checked."), { evidence: note, data: { cms: kind, generator, probed: false } });
+    return info(name + " was recognised. " + (kind === "shopify" ? "It is a hosted platform, so there are no paths of its own to check." : "Its platform-specific paths were not checked."), { evidence: note, data: { cms: kind, generator, probed: false } });
   }
   return fromIssues(issues, name + " was recognised and no platform-specific exposure was found.", { evidence: note, data: { cms: kind, generator, probed: active } });
 }
@@ -5135,7 +5142,7 @@ function renderReport(doc, report, { onAgain, embed, lang, banner } = {}) {
   );
   return root;
 }
-function createScannerUi(root, { win = window, askTarget = true, embed = false, lang, fromLink = false } = {}) {
+function createScannerUi(root, { win = window, askTarget = true, embed = false, lang, fromLink = false, scan: runScan = scan2 } = {}) {
   const doc = win.document;
   const tr = translator(lang || doc.documentElement.lang);
   let controller = null;
@@ -5176,7 +5183,7 @@ function createScannerUi(root, { win = window, askTarget = true, embed = false, 
           target.focus();
           return;
         }
-        run(options);
+        run(options, { ...options, authorized: authorized.checked, external: external.checked });
       } },
       askTarget ? h(doc, "div", { class: "ht-row" }, target, h(doc, "button", { class: "ht-btn ht-btn-primary", type: "submit" }, tr("Scan"))) : null,
       error,
@@ -5199,7 +5206,7 @@ function createScannerUi(root, { win = window, askTarget = true, embed = false, 
       target.focus({ preventScroll: true });
     }
   }
-  async function run(options) {
+  async function run(options, state = options) {
     if (stopped) {
       return;
     }
@@ -5246,15 +5253,15 @@ function createScannerUi(root, { win = window, askTarget = true, embed = false, 
       }
     };
     try {
-      const report = await scan2({ ...options, window: win, signal: controller.signal, onEvent });
+      const report = await runScan({ ...options, window: win, signal: controller.signal, onEvent });
       if (!stopped) {
-        showReport(report, options);
+        showReport(report, state);
       }
     } catch (err) {
       if (stopped) {
         return;
       }
-      form(tr("The scan could not run: ") + (err && err.message ? err.message : String(err)), options);
+      form(tr("The scan could not run: ") + (err && err.message ? err.message : String(err)), state);
     }
   }
   form();

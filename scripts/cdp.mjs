@@ -59,7 +59,8 @@ export async function launchChrome({ flags = [] } = {}) {
         // Nothing was handed back to the caller, so Chrome and its profile are cleaned up here.
         closed = true;
         chrome.kill();
-        fs.rmSync(profile, { recursive: true, force: true });
+        // A failed clean-up must not hide the reason Chrome could not start.
+        try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (ignored) { /* left for the system to clear */ }
         throw e;
     }
     ws.addEventListener('close', () => { if (!closed) { failAll('The connection to Chrome closed'); } });

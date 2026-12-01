@@ -48,6 +48,7 @@
 | `grade` | string | `A+`, `A`, `B`, `C`, `D`, `F`, or `-` |
 | `rawScore` | number | Before the caps |
 | `capped`, `capReason` | boolean, string | A critical or high failure limited the score |
+| `total` | number | Results in the report, whatever their status |
 | `counted`, `coverage`, `partial` | number, number, boolean | Checks counted, their share of the full list in percent, and whether that is under half |
 | `counts` | `{ critical, high, medium, low, info }` | Warnings and failures by severity |
 | `categories` | object[] | One per area: `id`, `title`, `weight`, `score`, `counted`, `skipped`, `total`, `failed`, `warned`, `passed` |
