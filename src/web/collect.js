@@ -35,18 +35,9 @@ function isSensitiveInput(el) {
 
 export { isSensitiveInput };
 
-/*
- * Reads a Document (the live one, or one parsed from fetched HTML) into plain data.
- * With live = true it also measures layout, which a parsed document does not have.
- */
-export function snapshotDocument(doc, baseUrl, { live = false, win = null } = {}) {
-    const page = new URL(baseUrl);
-    const firstSite = siteOf(page.hostname);
-    const third = (host) => Boolean(host) && siteOf(host) !== firstSite;
-    const all = (selector) => Array.from(doc.querySelectorAll(selector));
-    const inOwnUi = (el) => Boolean(el.closest && el.closest('[' + SELF_ATTRIBUTE + ']'));
-    const secure = page.protocol === 'https:';
-
+/* Every script on the page. Scripts injected by the browser's own extensions are counted and left out. */
+function readScripts(context) {
+    const { all, baseUrl, third } = context;
     const scripts = [];
     let inlineIndex = 0;
     let extensionScripts = 0;
@@ -76,13 +67,23 @@ export function snapshotDocument(doc, baseUrl, { live = false, win = null } = {}
             sha256: ''
         });
     }
+    return { scripts, extensionScripts };
+}
 
+/* Linked stylesheets. */
+function readStyles(context) {
+    const { all, baseUrl, third } = context;
     const styles = all('link[rel~="stylesheet"][href]').map((el) => {
         const href = abs(el.getAttribute('href'), baseUrl);
         const host = hostOfUrl(href);
         return { href, host, thirdParty: third(host), integrity: el.getAttribute('integrity') || '' };
     });
+    return styles;
+}
 
+/* Frames, with whether each is hidden or pushed off screen. Layout is only measured on the live page. */
+function readIframes(context) {
+    const { all, baseUrl, third, inOwnUi, live, win } = context;
     const iframes = all('iframe').filter((el) => !inOwnUi(el)).map((el) => {
         const src = el.getAttribute('src') ? abs(el.getAttribute('src'), baseUrl) : '';
         const host = /^https?:/.test(src) ? hostOfUrl(src) : '';
@@ -97,7 +98,12 @@ export function snapshotDocument(doc, baseUrl, { live = false, win = null } = {}
         }
         return { src, host, thirdParty: third(host), sandbox: el.hasAttribute('sandbox') ? el.getAttribute('sandbox') : null, referrerPolicy: (el.getAttribute('referrerpolicy') || '').toLowerCase(), hidden, offscreen };
     });
+    return iframes;
+}
 
+/* Forms: where they post, and whether they hold password or card fields. Values are never read. */
+function readForms(context) {
+    const { all, baseUrl, third, inOwnUi } = context;
     const forms = all('form').filter((el) => !inOwnUi(el)).map((el) => {
         const action = abs(el.getAttribute('action') || baseUrl, baseUrl);
         const actionHost = hostOfUrl(action);
@@ -114,7 +120,12 @@ export function snapshotDocument(doc, baseUrl, { live = false, win = null } = {}
             fields: inputs.length
         };
     });
+    return forms;
+}
 
+/* Resources asked for over plain http on an https page. */
+function readMixed(context) {
+    const { all, secure } = context;
     const mixed = [];
     if (secure) {
         const look = (selector, attr, active) => {
@@ -129,26 +140,52 @@ export function snapshotDocument(doc, baseUrl, { live = false, win = null } = {}
         look('img[src]', 'src', false);
         look('video[src], audio[src], source[src]', 'src', false);
     }
+    return mixed;
+}
 
+/* Links to other pages of the same site, for the crawler. */
+function readLinks(context) {
+    const { all, baseUrl, origin } = context;
+    const links = [];
+    const seenLinks = new Set();
+    for (const el of all('a[href]')) {
+        const href = abs(el.getAttribute('href'), baseUrl).split('#')[0];
+        if (href.startsWith(origin + '/') && !seenLinks.has(href) && links.length < 600) {
+            seenLinks.add(href);
+            links.push(href);
+        }
+    }
+    return links;
+}
+
+/* How many elements carry an inline event handler such as onclick. */
+function countInlineHandlers(elements, inOwnUi) {
     let inlineHandlers = 0;
-    const elements = all('*');
     for (const el of elements.slice(0, 8000)) {
         if (inOwnUi(el)) { continue; }
         for (const attr of Array.from(el.attributes || [])) {
             if (/^on[a-z]+$/.test(attr.name)) { inlineHandlers++; break; }
         }
     }
+    return inlineHandlers;
+}
 
-    const links = [];
-    const seenLinks = new Set();
-    for (const el of all('a[href]')) {
-        const href = abs(el.getAttribute('href'), baseUrl).split('#')[0];
-        if (href.startsWith(page.origin + '/') && !seenLinks.has(href) && links.length < 600) {
-            seenLinks.add(href);
-            links.push(href);
-        }
-    }
+/*
+ * Reads a Document (the live one, or one parsed from fetched HTML) into plain data.
+ * With live = true it also measures layout, which a parsed document does not have.
+ */
+export function snapshotDocument(doc, baseUrl, { live = false, win = null } = {}) {
+    const page = new URL(baseUrl);
+    const firstSite = siteOf(page.hostname);
+    const third = (host) => Boolean(host) && siteOf(host) !== firstSite;
+    const all = (selector) => Array.from(doc.querySelectorAll(selector));
+    const inOwnUi = (el) => Boolean(el.closest && el.closest('[' + SELF_ATTRIBUTE + ']'));
+    const secure = page.protocol === 'https:';
 
+    // One object with what every reader needs, so each takes a single argument.
+    const context = { doc, baseUrl, origin: page.origin, third, all, inOwnUi, secure, live, win };
+    const { scripts, extensionScripts } = readScripts(context);
+    const elements = all('*');
     const meta = (selector) => {
         const el = doc.querySelector(selector);
         return el ? el.getAttribute('content') || '' : '';
@@ -166,13 +203,13 @@ export function snapshotDocument(doc, baseUrl, { live = false, win = null } = {}
         metaReferrer: meta('meta[name="referrer" i]'),
         scripts,
         extensionScripts,
-        styles,
-        iframes,
-        forms,
-        mixed,
-        inlineHandlers,
+        styles: readStyles(context),
+        iframes: readIframes(context),
+        forms: readForms(context),
+        mixed: readMixed(context),
+        inlineHandlers: countInlineHandlers(elements, inOwnUi),
         jsUrls: all('a[href^="javascript:" i]').length,
-        links,
+        links: readLinks(context),
         assets: all('img[src]').slice(0, 40).map((el) => abs(el.getAttribute('src'), baseUrl)),
         cookies: [],
         storage: [],

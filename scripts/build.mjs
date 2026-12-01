@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { headersFile, securityTxt } from './headers.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const src = (...p) => path.join(root, 'src', ...p);
@@ -38,27 +39,9 @@ const html = fs.readFileSync(src('web', 'index.html'), 'utf8')
     .replace('<html lang="en">', '<html lang="en" data-sri="' + sri + '">');
 write(out('index.html'), html);
 
-// 3. Response headers for static hosts that read a _headers file (Cloudflare Pages, Netlify).
-// connect-src is open to https: because scanning means talking to whatever site is entered.
-write(out('_headers'), `/*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'
-  Strict-Transport-Security: max-age=31536000; includeSubDomains
-  X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
-  Referrer-Policy: no-referrer
-  Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=(), usb=()
-  Cross-Origin-Opener-Policy: same-origin
-/hotaru.js
-  Access-Control-Allow-Origin: *
-  Cross-Origin-Resource-Policy: cross-origin
-/hotaru.min.js
-  Access-Control-Allow-Origin: *
-  Cross-Origin-Resource-Policy: cross-origin
-/hotaru.mjs
-  Access-Control-Allow-Origin: *
-  Cross-Origin-Resource-Policy: cross-origin
-`);
-write(out('.well-known', 'security.txt'), 'Contact: https://github.com/SpinettaInc/hotaru/security/advisories/new\nExpires: ' + new Date(Date.now() + 300 * 86400000).toISOString().slice(0, 10) + 'T00:00:00Z\nPreferred-Languages: en, ja\n');
+// 3. Response headers and security.txt, from the module the website repository also uses.
+write(out('_headers'), headersFile());
+write(out('.well-known', 'security.txt'), securityTxt());
 
 // The browser extension carries its own copy of the scanner.
 fs.copyFileSync(out('hotaru.js'), path.join(root, 'extension', 'hotaru.js'));

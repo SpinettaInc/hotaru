@@ -3921,13 +3921,8 @@
     const hint = (el.getAttribute("autocomplete") || "") + " " + (el.getAttribute("name") || "") + " " + (el.id || "");
     return /(^|\s)cc-/.test(hint) || CARD_FIELD.test(hint) ? "card" : "";
   }
-  function snapshotDocument(doc, baseUrl, { live = false, win = null } = {}) {
-    const page = new URL(baseUrl);
-    const firstSite = siteOf(page.hostname);
-    const third = (host) => Boolean(host) && siteOf(host) !== firstSite;
-    const all = (selector) => Array.from(doc.querySelectorAll(selector));
-    const inOwnUi = (el) => Boolean(el.closest && el.closest("[" + SELF_ATTRIBUTE + "]"));
-    const secure = page.protocol === "https:";
+  function readScripts(context) {
+    const { all, baseUrl, third } = context;
     const scripts = [];
     let inlineIndex = 0;
     let extensionScripts = 0;
@@ -3963,11 +3958,19 @@
         sha256: ""
       });
     }
+    return { scripts, extensionScripts };
+  }
+  function readStyles(context) {
+    const { all, baseUrl, third } = context;
     const styles = all('link[rel~="stylesheet"][href]').map((el) => {
       const href = abs(el.getAttribute("href"), baseUrl);
       const host = hostOfUrl(href);
       return { href, host, thirdParty: third(host), integrity: el.getAttribute("integrity") || "" };
     });
+    return styles;
+  }
+  function readIframes(context) {
+    const { all, baseUrl, third, inOwnUi, live, win } = context;
     const iframes = all("iframe").filter((el) => !inOwnUi(el)).map((el) => {
       const src = el.getAttribute("src") ? abs(el.getAttribute("src"), baseUrl) : "";
       const host = /^https?:/.test(src) ? hostOfUrl(src) : "";
@@ -3982,6 +3985,10 @@
       }
       return { src, host, thirdParty: third(host), sandbox: el.hasAttribute("sandbox") ? el.getAttribute("sandbox") : null, referrerPolicy: (el.getAttribute("referrerpolicy") || "").toLowerCase(), hidden, offscreen };
     });
+    return iframes;
+  }
+  function readForms(context) {
+    const { all, baseUrl, third, inOwnUi } = context;
     const forms2 = all("form").filter((el) => !inOwnUi(el)).map((el) => {
       const action = abs(el.getAttribute("action") || baseUrl, baseUrl);
       const actionHost = hostOfUrl(action);
@@ -3998,6 +4005,10 @@
         fields: inputs.length
       };
     });
+    return forms2;
+  }
+  function readMixed(context) {
+    const { all, secure } = context;
     const mixed2 = [];
     if (secure) {
       const look = (selector, attr, active) => {
@@ -4014,8 +4025,23 @@
       look("img[src]", "src", false);
       look("video[src], audio[src], source[src]", "src", false);
     }
+    return mixed2;
+  }
+  function readLinks(context) {
+    const { all, baseUrl, origin } = context;
+    const links = [];
+    const seenLinks = /* @__PURE__ */ new Set();
+    for (const el of all("a[href]")) {
+      const href = abs(el.getAttribute("href"), baseUrl).split("#")[0];
+      if (href.startsWith(origin + "/") && !seenLinks.has(href) && links.length < 600) {
+        seenLinks.add(href);
+        links.push(href);
+      }
+    }
+    return links;
+  }
+  function countInlineHandlers(elements, inOwnUi) {
     let inlineHandlers = 0;
-    const elements = all("*");
     for (const el of elements.slice(0, 8e3)) {
       if (inOwnUi(el)) {
         continue;
@@ -4027,15 +4053,18 @@
         }
       }
     }
-    const links = [];
-    const seenLinks = /* @__PURE__ */ new Set();
-    for (const el of all("a[href]")) {
-      const href = abs(el.getAttribute("href"), baseUrl).split("#")[0];
-      if (href.startsWith(page.origin + "/") && !seenLinks.has(href) && links.length < 600) {
-        seenLinks.add(href);
-        links.push(href);
-      }
-    }
+    return inlineHandlers;
+  }
+  function snapshotDocument(doc, baseUrl, { live = false, win = null } = {}) {
+    const page = new URL(baseUrl);
+    const firstSite = siteOf(page.hostname);
+    const third = (host) => Boolean(host) && siteOf(host) !== firstSite;
+    const all = (selector) => Array.from(doc.querySelectorAll(selector));
+    const inOwnUi = (el) => Boolean(el.closest && el.closest("[" + SELF_ATTRIBUTE + "]"));
+    const secure = page.protocol === "https:";
+    const context = { doc, baseUrl, origin: page.origin, third, all, inOwnUi, secure, live, win };
+    const { scripts, extensionScripts } = readScripts(context);
+    const elements = all("*");
     const meta = (selector) => {
       const el = doc.querySelector(selector);
       return el ? el.getAttribute("content") || "" : "";
@@ -4052,13 +4081,13 @@
       metaReferrer: meta('meta[name="referrer" i]'),
       scripts,
       extensionScripts,
-      styles,
-      iframes,
-      forms: forms2,
-      mixed: mixed2,
-      inlineHandlers,
+      styles: readStyles(context),
+      iframes: readIframes(context),
+      forms: readForms(context),
+      mixed: readMixed(context),
+      inlineHandlers: countInlineHandlers(elements, inOwnUi),
       jsUrls: all('a[href^="javascript:" i]').length,
-      links,
+      links: readLinks(context),
       assets: all("img[src]").slice(0, 40).map((el) => abs(el.getAttribute("src"), baseUrl)),
       cookies: [],
       storage: [],
