@@ -40,6 +40,7 @@ async function https(ctx) {
         await ctx.net.request(ctx.target.origin + '/', { mode: 'no-cors', credentials: 'omit', cache: 'no-store', redirect: 'follow' });
         return pass('HTTPS works and this browser accepts the certificate.');
     } catch (e) {
+        if (ctx.signal && ctx.signal.aborted) { throw e; }
         return fail('high', 'This browser could not open ' + ctx.target.origin + '/. The certificate may be invalid, expired or for another name, or the site may be down.', {
             evidence: [String(e.message || e)],
             actions: ['Open the address in a browser tab and read the certificate error.', 'Renew or reissue the certificate so it covers this exact host name.']

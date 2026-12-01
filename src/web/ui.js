@@ -225,7 +225,7 @@ export function renderReport(doc, report, { onAgain, embed, lang, banner } = {})
                 h(doc, 'p', { class: 'ht-grade ht-tone-' + tone(s.score) }, tr('Grade {grade}', { grade: s.grade }), s.partial ? h(doc, 'span', { class: 'ht-partial' }, tr('partial: {n}% of checks', { n: s.coverage })) : null),
                 h(doc, 'p', { class: 'ht-target' }, report.target.host),
                 h(doc, 'p', { class: 'ht-counts' },
-                    ['critical', 'high', 'medium', 'low'].map((sev) => h(doc, 'span', { class: 'ht-count' + (s.counts[sev] ? ' ht-sev-' + sev : '') }, s.counts[sev] + ' ' + tr(sev)))),
+                    ['critical', 'high', 'medium', 'low'].map((sev) => h(doc, 'span', { class: 'ht-count' + (s.counts[sev] ? ' ht-sev-' + sev : '') }, tr('{n} ' + sev, { n: s.counts[sev] })))),
                 h(doc, 'p', { class: 'ht-muted' }, tr('{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.', { counted: s.counted, coverage: s.coverage, requests: report.requests, seconds: Math.max(1, Math.round(report.durationMs / 1000)) })))),
         reportNotes(doc, report, tr, { embed, banner }),
         reportActions(doc, report, tr, { embed, onAgain, getReportNode: () => root }),

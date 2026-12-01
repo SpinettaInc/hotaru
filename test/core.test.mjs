@@ -305,3 +305,21 @@ test('SPF: macros are not looked up and one unreadable include does not lose the
     assert.equal(await countLookups(ctx, 'a.example', new Set()), 5);
     assert.deepEqual(asked, ['a.example', 'b.example', 'broken.example']);
 });
+
+// Review round 6.
+test('engine: a check cut off by cancel is not used, the solo check keeps its result', async () => {
+    const ctl = new AbortController();
+    const checks = [
+        // Reads its own cancelled request as a finding, as a careless check would.
+        { id: 'fooled', category: 'dns', title: 'fooled', run: async () => { ctl.abort(); return fail('high', 'The site is down.'); } },
+        { id: 'watch', category: 'dns', title: 'watch', solo: true, run: async () => warn('medium', 'Seen before the stop.') }
+    ];
+    const results = await runChecks(checks, { caps: new Set(), signal: ctl.signal }, { concurrency: 1 });
+    assert.equal(results[0].status, 'skip');
+    assert.equal(results[0].summary, 'Scan cancelled.');
+    // A solo check that had not started is skipped like any other.
+    assert.equal(results[1].status, 'skip');
+    const second = new AbortController();
+    const solo = await runChecks([{ id: 'watch', category: 'dns', title: 'watch', solo: true, run: async () => { second.abort(); return warn('medium', 'Seen before the stop.'); } }], { caps: new Set(), signal: second.signal });
+    assert.equal(solo[0].status, 'warn');
+});

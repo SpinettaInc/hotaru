@@ -149,7 +149,7 @@ async function inline(ctx) {
     const jsUrls = ctx.page.jsUrls || 0;
     const inlineScripts = (ctx.page.scripts || []).filter((s) => s.inline && !s.nonce).length;
     if (!handlers && !jsUrls && !inlineScripts) { return pass('No inline scripts or inline event handlers, so a strict CSP will work without changes.'); }
-    return info(plural(inlineScripts, 'inline script') + ' without a nonce, ' + plural(handlers, 'inline event handler') + ' and ' + plural(jsUrls, 'javascript: link') + '. These must be moved or given a nonce before a strict CSP can be enforced.', {
+    return info(plural(inlineScripts, 'inline script') + ' without a nonce, ' + plural(handlers, 'inline event handler') + ' and ' + plural(jsUrls, 'javascript: link') + '. Before a strict CSP can be enforced, inline scripts need a nonce or a file of their own, and event handlers and javascript: links have to move into script files.', {
         actions: ['Move inline event handlers (onclick=...) into addEventListener calls in a script file.', 'Give each remaining inline <script> a nonce that matches your CSP.']
     });
 }

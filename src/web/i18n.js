@@ -5,6 +5,7 @@
 const JA = {
     'Fail': '不合格', 'Warning': '警告', 'Pass': '合格', 'Info': '情報', 'Not checked': '未実施', 'Error': 'エラー',
     'critical': '重大', 'high': '高', 'medium': '中', 'low': '低',
+    '{n} critical': '重大 {n}', '{n} high': '高 {n}', '{n} medium': '中 {n}', '{n} low': '低 {n}',
     'Grade {grade}': '評価 {grade}',
     'partial: {n}% of checks': '一部のみ（全項目の{n}%）',
     '{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.': '{counted}項目を集計（全体の{coverage}%）。このブラウザから{requests}件のリクエストを{seconds}秒で送信しました。',
@@ -35,7 +36,7 @@ const JA = {
     'I own this site or have permission to test it. ': 'このサイトの所有者であるか、診断の許可を得ています。',
     'On the site, lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups). From outside, it sends one request with your cookies for that site, to test CORS. Without this it only reads what any visitor is sent.': 'サイト上で実行すると、代表的な機密パス（/.git/HEAD、/.env、バックアップなど）が公開されていないかを確認します。外からの診断では、CORSを調べるためにそのサイトのCookieを付けたリクエストを1件送ります。未選択の場合は、通常の訪問者に送られる範囲だけを確認します。',
     'Allow lookups at public services. ': '外部の公開サービスへの照会を許可します。',
-    'Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.': 'ドメイン名を{services}に送信します。DNSの問い合わせは常にHTTPS経由でCloudflareまたはGoogleを使用します。',
+    'Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.': 'ドメイン名を{services}に送信します。DNSの問い合わせは、常にHTTPS経由でCloudflareまたはGoogleへ送られます。',
     'Starting': '開始しています', 'Scanning {target}': '{target}を診断中', 'Stop and show what was found': '中止してここまでの結果を表示', 'Stopping': '停止中',
     'The scan runs in this tab. Keep it open. Long scans carry on while you read other tabs, a little slower.': '診断はこのタブ内で実行されます。開いたままにしてください。別のタブを表示中でも、やや遅くなりますが継続します。',
     '{done} of {total} checks done': '{total}項目中{done}項目完了', 'The scan could not run: ': '診断を実行できませんでした：',

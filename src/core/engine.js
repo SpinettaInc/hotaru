@@ -50,6 +50,9 @@ export async function runChecks(checks, ctx, { concurrency = 4, checkTimeout = 3
             const local = { ...ctx, progress: (message) => emit({ type: 'check-progress', id: check.id, message }) };
             try {
                 outcome = await withTimeout(Promise.resolve().then(() => check.run(local)), check.timeout || checkTimeout, check.title);
+                // A check that was cut off mid-way may have read its failed requests as findings, so its result is not used.
+                // A solo check (the runtime watch) is built to be stopped early and keeps what it saw.
+                if (ctx.signal && ctx.signal.aborted && !check.solo) { outcome = skip('Scan cancelled.'); }
             } catch (e) {
                 const cancelled = ctx.signal && ctx.signal.aborted;
                 outcome = { status: cancelled ? 'skip' : 'error', severity: 'info', summary: cancelled ? 'Scan cancelled.' : 'Could not complete: ' + (e && e.message ? e.message : String(e)), evidence: [], actions: [], refs: [] };

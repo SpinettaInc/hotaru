@@ -9,10 +9,10 @@ const OBSERVATORY = 'https://observatory-api.mdn.mozilla.net/api/v2/scan?host=';
 const CERTSPOTTER = 'https://api.certspotter.com/v1/issuances?include_subdomains=true&expand=dns_names&expand=issuer&domain=';
 
 export const EXTERNAL_SERVICES = [
-    { name: 'Mozilla HTTP Observatory', host: 'observatory-api.mdn.mozilla.net', sends: 'the host name', why: 'header grade for sites Hotaru is not running on' },
+    { name: 'Mozilla HTTP Observatory', host: 'observatory-api.mdn.mozilla.net', sends: 'the host name', why: 'header grades when scanning from outside' },
     { name: 'Cert Spotter (SSLMate)', host: 'api.certspotter.com', sends: 'the domain name', why: 'certificate history and subdomain names' },
     { name: 'RDAP (rdap.org and the domain registry)', host: 'rdap.org', sends: 'the domain name', why: 'registration expiry date and transfer lock' },
-    { name: 'retire.js database (GitHub)', host: 'raw.githubusercontent.com', sends: 'nothing about the site', why: 'list of vulnerable JavaScript library versions' }
+    { name: 'retire.js database (GitHub)', host: 'raw.githubusercontent.com', sends: 'nothing about the site', why: 'the list of vulnerable JavaScript library versions' }
 ];
 
 /* Certificates logged for the domain, from Certificate Transparency. */

@@ -137,7 +137,10 @@ async function takeover(ctx) {
                     // Still resolves, but these services answer in DNS even for sites nobody has claimed.
                     manual.push(host + ' -> ' + target);
                 }
-            } catch (e) { /* one failed lookup should not stop the rest */ }
+            } catch (e) {
+                // One failed lookup should not stop the rest. A cancelled scan should.
+                if (ctx.signal && ctx.signal.aborted) { throw e; }
+            }
         }
     }
     await Promise.all([worker(), worker(), worker(), worker()]);

@@ -52,7 +52,7 @@ async function registration(ctx) {
         issues.push({ severity: 'low', text: 'The domain has no transfer lock, so a stolen registrar login is enough to move it to another registrar.', action: 'Turn on the transfer lock (registrar lock) at your registrar, and use two-factor sign-in on that account.' });
     }
     if (!issues.length && !until && !status.length) { return info('The registry record for ' + apex + ' lists neither an expiry date nor a status.'); }
-    const ok = 'The domain registration is current' + (until ? ' until ' + until : '') + (locked ? ' and locked against transfer.' : '. The registry lists no status, so the transfer lock could not be confirmed.');
+    const ok = (until ? 'The domain registration is current until ' + until : 'The registry lists no expiry date for the domain') + (locked ? ' and locked against transfer.' : '. The registry lists no status, so the transfer lock could not be confirmed.');
     return fromIssues(issues, ok, { evidence, data: { expires: expires || null, status } });
 }
 
@@ -116,6 +116,10 @@ async function cms(ctx) {
         }
     }
     const note = active || kind === 'shopify' ? [] : ['Platform-specific paths were not requested. Tick the permission box and run a standard scan to check them.'];
+    // Nothing was requested, so there is nothing to pass. Shopify has no paths of its own to check.
+    if (!issues.length && (!active || kind === 'shopify')) {
+        return info(name + ' was recognised. ' + (kind === 'shopify' ? 'Shopify hosts the platform, so there are no platform paths to check.' : 'Its platform-specific paths were not checked.'), { evidence: note, data: { cms: kind, generator, probed: false } });
+    }
     return fromIssues(issues, name + ' was recognised and no platform-specific exposure was found.', { evidence: note, data: { cms: kind, generator, probed: active } });
 }
 

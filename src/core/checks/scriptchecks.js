@@ -178,7 +178,10 @@ async function deadHosts(ctx) {
         try {
             const res = await ctx.net.doh(host, 'A');
             if (res.status === 3) { dead.push(host); }
-        } catch (e) { /* unknown, leave it out */ }
+        } catch (e) {
+            // Unknown, leave it out. A cancelled scan stops the check.
+            if (ctx.signal && ctx.signal.aborted) { throw e; }
+        }
     }));
     if (listed.length) {
         return fail('critical', 'The page loads content from ' + plural(listed.length, 'domain') + ' on a published list of compromised or malicious hosts.', {
@@ -202,9 +205,13 @@ async function drift(ctx) {
         when: new Date().toISOString(),
         scripts: Object.fromEntries(scripts.map((s) => [redactUrlSecrets(s.src.split('#')[0]), s.sha256 || ''])),
         // A nonce changes on every response, so it is masked before comparing.
-        headers: Object.fromEntries(['content-security-policy', 'strict-transport-security', 'x-frame-options', 'referrer-policy', 'permissions-policy'].map((h) => [h, String((ctx.page.headers && ctx.page.headers[h]) || '').replace(/'nonce-[^']+'/g, "'nonce-*'")]))
+        // null when the page's own headers could not be read this time. That is not the same as headers being removed.
+        headers: !ctx.page.headers ? null : Object.fromEntries(['content-security-policy', 'strict-transport-security', 'x-frame-options', 'referrer-policy', 'permissions-policy'].map((h) => [h, String((ctx.page.headers && ctx.page.headers[h]) || '').replace(/'nonce-[^']+'/g, "'nonce-*'")]))
     };
     const before = ctx.baseline;
+    const readable = Boolean(now.headers);
+    // Keep the last header values that were read, so the next scan still has something to compare with.
+    if (!readable) { now.headers = before && before.headers ? before.headers : null; }
     if (ctx.saveBaseline) { ctx.saveBaseline(now); }
     if (!before || !before.scripts) {
         return info('First scan of this page in this browser. The script list and header values were saved here, on your device, to compare against next time.', { data: { baseline: now } });
@@ -212,7 +219,7 @@ async function drift(ctx) {
     const added = Object.keys(now.scripts).filter((src) => !(src in before.scripts));
     const removed = Object.keys(before.scripts).filter((src) => !(src in now.scripts));
     const changed = Object.keys(now.scripts).filter((src) => src in before.scripts && now.scripts[src] && before.scripts[src] && now.scripts[src] !== before.scripts[src]);
-    const headers = Object.keys(now.headers).filter((h) => before.headers && h in before.headers && before.headers[h] !== now.headers[h]);
+    const headers = readable ? Object.keys(now.headers).filter((h) => before.headers && h in before.headers && before.headers[h] !== now.headers[h]) : [];
     const total = added.length + removed.length + changed.length + headers.length;
     const since = ' since the scan of ' + String(before.when).slice(0, 10);
     if (!total) { return pass('No scripts were added, removed or changed and the security headers are the same' + since + '.'); }
@@ -222,7 +229,7 @@ async function drift(ctx) {
         .concat(removed.map((s) => 'Removed script: ' + truncate(s, 100)))
         .concat(headers.map((h) => 'Header changed: ' + h + (now.headers[h] ? '' : ' (now missing)')));
     const lostHeader = headers.some((h) => !now.headers[h]);
-    return warn(lostHeader ? 'medium' : 'low', plural(total, 'change') + since + ': ' + added.length + ' new, ' + changed.length + ' changed and ' + removed.length + ' removed scripts, ' + plural(headers.length, 'header change') + '.', {
+    return warn(lostHeader ? 'medium' : 'low', plural(total, 'change') + since + '. Scripts: ' + added.length + ' new, ' + changed.length + ' changed, ' + removed.length + ' removed. ' + (readable ? 'Headers: ' + headers.length + ' changed.' : 'The headers could not be read this time.'), {
         evidence: evidence.slice(0, 20),
         actions: ['Match each change to a release or a marketing request you know about.', 'Investigate anything nobody asked for. Unexpected script changes are how skimmers arrive.', 'PCI DSS 11.6.1 asks for this comparison at least weekly on payment pages.'],
         refs: [REF_PCI],

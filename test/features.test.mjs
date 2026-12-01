@@ -293,3 +293,26 @@ test('share links: a status that is not an index is dropped, and the PDF says wh
     assert.match(text, /opened from a link/);
     assert.doesNotMatch(text, /ran in the web browser of the person who started the scan/);
 });
+
+// Review round 6.
+test('crawl reads a page once however many links redirect to it, and an unprobed CMS is not a pass', async () => {
+    const login = '<html><body><form action="/login" method="post"><input type="password" name="pw"></form></body></html>';
+    const { JSDOM } = await import('jsdom');
+    const { snapshotDocument } = await import('../src/web/collect.js');
+    const fetchImpl = async (url) => {
+        const u = new URL(url);
+        if (/^\/(account|orders|basket)$/.test(u.pathname)) {
+            const res = new Response(login, { status: 200, headers: { 'content-type': 'text/html' } });
+            Object.defineProperty(res, 'url', { value: 'https://shop.example/login' });
+            return res;
+        }
+        return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
+    };
+    const page = basePage({ cms: 'wordpress', generator: 'WordPress', links: ['https://shop.example/account', 'https://shop.example/orders', 'https://shop.example/basket'] });
+    const report = await scan({ target: 'https://shop.example/', page, profile: 'standard', external: false, dns: false, crawlDelay: 0, env: { fetchImpl, parseHtml: (html, url) => snapshotDocument(new JSDOM(html).window.document, url) } });
+    const crawl = report.results.find((r) => r.id === 'content.crawl');
+    assert.deepEqual(crawl.data.pages, ['https://shop.example/login']);
+    const cms = report.results.find((r) => r.id === 'exposure.cms');
+    assert.equal(cms.status, 'info');
+    assert.match(cms.summary, /not checked/);
+});

@@ -44,6 +44,7 @@ function crawl(ctx) {
         (ctx.page.links || []).forEach(push);
         (await sitemapUrls(ctx)).slice(0, limit * 2).forEach(push);
         const pages = [];
+        const visited = new Set([ctx.page.url.split('#')[0]]);
         let fetched = 0;
         // A page that enforces Trusted Types refuses the browser's HTML parser, and reports each try to the site's owner.
         const sent = ctx.page.headers || {};
@@ -57,7 +58,10 @@ function crawl(ctx) {
                     // Without cookies by default: a logged-in crawl could follow a link that changes something.
                     const res = await ctx.net.text(url, { credentials: ctx.options.crawlAsUser ? 'same-origin' : 'omit', redirect: 'follow' }, 20000);
                     const type = res.headers.get('content-type') || '';
-                    if (res.ok && /html/i.test(type) && res.url.startsWith(origin + '/')) {
+                    // Several links can redirect to one page (a login page, usually). It is read once.
+                    const final = res.url.split('#')[0];
+                    if (res.ok && /html/i.test(type) && res.url.startsWith(origin + '/') && !visited.has(final)) {
+                        visited.add(final);
                         const snap = await ctx.parseHtml(res.text, res.url, { inert });
                         const headers = {};
                         res.headers.forEach((value, name) => { headers[name.toLowerCase()] = value; });

@@ -27,6 +27,7 @@
 | `id` | string | For example `headers.csp`. Stable across versions |
 | `category` | string | Area id, for example `headers` |
 | `title` | string | |
+| `long` | boolean | The check can run for minutes (a crawl, the runtime watch) |
 | `weight` | number | Share of the area score. 0 means the check only informs |
 | `status` | `pass`, `warn`, `fail`, `info`, `skip` or `error` | |
 | `severity` | `critical`, `high`, `medium`, `low` or `info` | Meaningful for `warn` and `fail` |

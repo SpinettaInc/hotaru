@@ -37,20 +37,31 @@ export async function launchChrome({ flags = [] } = {}) {
         waiting.clear();
     };
 
-    const wsUrl = await new Promise((resolve, reject) => {
-        let err = '';
-        const timer = setTimeout(() => reject(new Error('Chrome did not start: ' + err.slice(0, 300))), 30000);
-        chrome.stderr.on('data', (d) => {
-            err += d;
-            const m = err.match(/DevTools listening on (ws:\/\/\S+)/);
-            if (m) { clearTimeout(timer); resolve(m[1]); }
+    let ws;
+    try {
+        const wsUrl = await new Promise((resolve, reject) => {
+            let err = '';
+            const timer = setTimeout(() => reject(new Error('Chrome did not start: ' + err.slice(0, 300))), 30000);
+            chrome.stderr.on('data', (d) => {
+                err += d;
+                const m = err.match(/DevTools listening on (ws:\/\/\S+)/);
+                if (m) { clearTimeout(timer); resolve(m[1]); }
+            });
+            chrome.once('exit', () => { clearTimeout(timer); reject(new Error('Chrome exited before it was ready: ' + err.slice(0, 300))); });
+            // For example a CHROME_BIN that does not exist.
+            chrome.once('error', (e) => { clearTimeout(timer); reject(new Error('Chrome could not be started: ' + e.message)); });
         });
-        chrome.once('exit', () => { clearTimeout(timer); reject(new Error('Chrome exited before it was ready: ' + err.slice(0, 300))); });
-    });
-    chrome.once('exit', () => { if (!closed) { failAll('Chrome exited unexpectedly'); } });
+        chrome.once('exit', () => { if (!closed) { failAll('Chrome exited unexpectedly'); } });
 
-    const ws = new WebSocket(wsUrl);
-    await new Promise((resolve, reject) => { ws.addEventListener('open', resolve, { once: true }); ws.addEventListener('error', () => reject(new Error('Could not connect to Chrome')), { once: true }); });
+        ws = new WebSocket(wsUrl);
+        await new Promise((resolve, reject) => { ws.addEventListener('open', resolve, { once: true }); ws.addEventListener('error', () => reject(new Error('Could not connect to Chrome')), { once: true }); });
+    } catch (e) {
+        // Nothing was handed back to the caller, so Chrome and its profile are cleaned up here.
+        closed = true;
+        chrome.kill();
+        fs.rmSync(profile, { recursive: true, force: true });
+        throw e;
+    }
     ws.addEventListener('close', () => { if (!closed) { failAll('The connection to Chrome closed'); } });
     ws.addEventListener('message', (m) => {
         const msg = JSON.parse(m.data);
@@ -108,10 +119,12 @@ export async function launchChrome({ flags = [] } = {}) {
         if (closed) { return; }
         closed = true;
         failAll('Chrome was closed');
+        // Ask Chrome to close, so its helper processes stop writing to the profile, then make sure it is gone.
+        await send('Browser.close', {}, undefined, 2).catch(() => {});
         try { ws.close(); } catch (e) { /* already closed */ }
-        await new Promise((resolve) => { chrome.once('exit', resolve); chrome.kill(); setTimeout(resolve, 3000).unref(); });
+        await new Promise((resolve) => { if (chrome.exitCode !== null) { resolve(); return; } chrome.once('exit', resolve); chrome.kill(); setTimeout(resolve, 3000).unref(); });
         // Chrome may still be writing as it exits, so a failed clean-up is not an error.
-        try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { /* left for the system to clear */ }
+        try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { /* left for the system to clear */ }
     }
 
     return { openTab, close, problems };

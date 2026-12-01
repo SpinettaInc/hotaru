@@ -318,9 +318,11 @@ function method(flow, report) {
         flow.need(50);
         flow.label('Public services contacted from the browser', M, flow.y + 6);
         flow.y += 13;
-        flow.para('DNS over HTTPS (cloudflare-dns.com, dns.google): receives the domain names that were looked up.', { size: 9.5, indent: 16, bullet: '-', gap: 2 });
+        const dns = report.capabilities.includes('dns');
+        if (dns) { flow.para('DNS over HTTPS (cloudflare-dns.com, dns.google): receives the domain names that were looked up.', { size: 9.5, indent: 16, bullet: '-', gap: 2 }); }
         if (report.capabilities.includes('external')) {
-            for (const s of EXTERNAL_SERVICES) { flow.para(s.name + ' (' + s.host + '): receives ' + s.sends + '. Used for the ' + s.why + '.', { size: 9.5, indent: 16, bullet: '-', gap: 2 }); }
+            // A local or private host name is never sent to a service that would be given the name.
+            for (const s of EXTERNAL_SERVICES.filter((x) => dns || x.sends === 'nothing about the site')) { flow.para(s.name + ' (' + s.host + '): receives ' + s.sends + '. Used for ' + s.why + '.', { size: 9.5, indent: 16, bullet: '-', gap: 2 }); }
         }
     }
 }
@@ -330,9 +332,10 @@ function footers(pdf, report) {
     pdf.pages.forEach((page, i) => {
         pdf.page = page;
         const y = pdf.height - 36;
-        pdf.text('Hotaru ' + report.version + '   ' + report.target.host + '   ' + report.finishedAt.slice(0, 10), M, y, { size: 7.5, color: FAINT });
+        const host = report.target.host.length > 60 ? report.target.host.slice(0, 57) + '...' : report.target.host;
+        pdf.text('Hotaru ' + report.version + '   ' + host + '   ' + report.finishedAt.slice(0, 10), M, y, { size: 7.5, color: FAINT });
         pdf.text('Page ' + (i + 1) + ' of ' + total, pdf.width - M, y, { size: 7.5, color: FAINT, align: 'right' });
-        if (i === 0) { pdf.text('Automated findings. Have a person confirm them before acting.', pdf.width / 2, y, { size: 7.5, color: FAINT, align: 'center' }); }
+        if (i === 0) { pdf.text('Automated findings. Have a person confirm them before acting.', pdf.width / 2, y - 11, { size: 7.5, color: FAINT, align: 'center' }); }
     });
 }
 

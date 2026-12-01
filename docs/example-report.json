@@ -15,9 +15,9 @@
   "crawl"
  ],
  "cancelled": false,
- "startedAt": "2026-12-01T05:45:36.503Z",
- "finishedAt": "2026-12-01T05:45:38.160Z",
- "durationMs": 1657,
+ "startedAt": "2026-12-01T06:01:05.938Z",
+ "finishedAt": "2026-12-01T06:01:07.606Z",
+ "durationMs": 1668,
  "requests": 45,
  "results": [
   {
@@ -322,7 +322,7 @@
    ],
    "actions": [],
    "refs": [],
-   "durationMs": 15
+   "durationMs": 16
   },
   {
    "id": "scripts.hosts",
@@ -392,7 +392,7 @@
     "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity"
    ],
    "score": 0,
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "scripts.sinks",
@@ -417,7 +417,7 @@
     "https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html"
    ],
    "score": 0.6,
-   "durationMs": 1
+   "durationMs": 2
   },
   {
    "id": "scripts.drift",
@@ -433,7 +433,7 @@
    "refs": [],
    "data": {
     "baseline": {
-     "when": "2026-12-01T05:45:36.523Z",
+     "when": "2026-12-01T06:01:05.959Z",
      "scripts": {
       "https://code.jquery.com/jquery-1.12.4.min.js": "668b046d12db350ccba6728890476b3efee53b2f42dbb84743e5e9f1ae0cc404",
       "http://weak-shop.test/app.js": "bc96195a55c63e92413b8ee7d4a439fa2fe479de4446a6528636a652499259e2",
@@ -469,7 +469,7 @@
    "refs": [
     "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security"
    ],
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "content.storage",
@@ -580,7 +580,7 @@
    "long": false,
    "status": "info",
    "severity": "info",
-   "summary": "2 inline scripts without a nonce, 1 inline event handler and 0 javascript: links. These must be moved or given a nonce before a strict CSP can be enforced.",
+   "summary": "2 inline scripts without a nonce, 1 inline event handler and 0 javascript: links. Before a strict CSP can be enforced, inline scripts need a nonce or a file of their own, and event handlers and javascript: links have to move into script files.",
    "evidence": [],
    "actions": [
     "Move inline event handlers (onclick=...) into addEventListener calls in a script file.",
@@ -646,7 +646,7 @@
      "/.env"
     ]
    },
-   "durationMs": 1630
+   "durationMs": 1637
   },
   {
    "id": "exposure.listing",
@@ -679,7 +679,7 @@
     "This is low risk on its own, but search the original source for secrets and internal URLs."
    ],
    "refs": [],
-   "durationMs": 127
+   "durationMs": 131
   },
   {
    "id": "exposure.securitytxt",
@@ -699,7 +699,7 @@
    "refs": [
     "https://securitytxt.org/"
    ],
-   "durationMs": 11
+   "durationMs": 16
   },
   {
    "id": "email.spf",
@@ -848,7 +848,7 @@
    "evidence": [],
    "actions": [],
    "refs": [],
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "exposure.cms",
@@ -931,7 +931,7 @@
     "pages": 2,
     "queued": 0
    },
-   "durationMs": 419
+   "durationMs": 422
   },
   {
    "id": "content.crawl",
@@ -960,7 +960,7 @@
     ],
     "newHosts": []
    },
-   "durationMs": 417
+   "durationMs": 418
   },
   {
    "id": "runtime.monitor",
@@ -975,7 +975,7 @@
    "actions": [],
    "refs": [],
    "skippedFor": "runtime",
-   "durationMs": 0
+   "durationMs": 1
   }
  ],
  "score": {

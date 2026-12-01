@@ -42,9 +42,9 @@ Three ways to get the inside view, all offered on the app page:
 | Security headers | Content-Security-Policy evaluated rule by rule, clickjacking protection, nosniff, Referrer-Policy, Permissions-Policy, cross-origin isolation, CORS, consistency across crawled pages, Mozilla Observatory as a second opinion |
 | Scripts and supply chain | Script inventory with SHA-256 hashes, known-bad and look-alike hosts, hostile code patterns, hosts that no longer resolve, vulnerable libraries (retire.js database), Subresource Integrity, DOM XSS and postMessage leads, changes since the last scan |
 | Page content | Trackers that load before a consent choice. Session cookies readable by script, tokens in web storage, mixed content, insecure and cross-site forms, hidden third-party frames, inline script, interactive surface, the same across crawled pages |
-| Exposed files | 39 well-known paths (`.git`, `.env`, dumps, backups, debug pages, logs), keys in page source, source maps, directory listing, version headers, security.txt, WordPress and Drupal specifics (user listing, xmlrpc.php, changelog files) |
-| Email | SPF (with recursive lookup count), DMARC, DKIM selectors, MTA-STS and TLS-RPT, BIMI |
-| DNS | DNSSEC, CAA, name servers, dangling aliases across subdomains found in certificates, registration expiry and transfer lock (RDAP), DANE |
+| Exposed files | 39 well-known paths (`.git`, `.env`, dumps, backups, debug pages, logs), keys in page source, source maps, directory listing, version headers, security.txt, WordPress, Drupal and Shopify recognised, with WordPress and Drupal specifics (user listing, xmlrpc.php, changelog files) |
+| Email | SPF (with recursive lookup count), DMARC, DKIM selectors, MTA-STS and TLS-RPT, BIMI and DANE |
+| DNS | DNSSEC, CAA, name servers, dangling aliases across subdomains found in certificates, registration expiry and transfer lock (RDAP) |
 | Runtime | A timed watch of the live page: hosts contacted after load, scripts and frames injected later, CSP violations, requests fired while someone types in a password or card field. Registered service workers |
 
 ### Scan profiles
@@ -97,6 +97,8 @@ As a GitHub Action (GitHub's own Ubuntu runners already have Chrome; on other ru
     name: hotaru-report
     path: hotaru-report/
 ```
+
+The other inputs are `profile` (quick, standard or deep), `external` (`'true'` allows lookups at public services), `min-score` (fail below this score) and `output` (the folder the reports go to, `hotaru-report` unless you change it).
 
 The folder holds `report.json`, `report.sarif`, `report.csv` and `report.pdf`. The SARIF file is for DefectDojo and similar dashboards. GitHub code scanning only accepts findings that point at files in the repository, and these point at a web address, so do not send it there.
 
@@ -170,6 +172,7 @@ await Hotaru.shareLink(report, 'https://your-host/');   // link with the report 
 await Hotaru.reportFromLink(location.hash);             // report or null
 Hotaru.downloadCsv(report);
 Hotaru.downloadSarif(report);
+// The four below exist on the browser bundle (hotaru.js, hotaru.mjs) only, not on the package entry point.
 Hotaru.open();                  // the on-page panel
 Hotaru.createScannerUi(element, { askTarget: true });   // the form, progress and report, in your page
 Hotaru.renderReport(document, report);                  // the report view alone, returns an element

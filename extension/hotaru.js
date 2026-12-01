@@ -425,6 +425,9 @@
         const local = { ...ctx, progress: (message) => emit({ type: "check-progress", id: check.id, message }) };
         try {
           outcome = await withTimeout(Promise.resolve().then(() => check.run(local)), check.timeout || checkTimeout, check.title);
+          if (ctx.signal && ctx.signal.aborted && !check.solo) {
+            outcome = skip("Scan cancelled.");
+          }
         } catch (e) {
           const cancelled = ctx.signal && ctx.signal.aborted;
           outcome = { status: cancelled ? "skip" : "error", severity: "info", summary: cancelled ? "Scan cancelled." : "Could not complete: " + (e && e.message ? e.message : String(e)), evidence: [], actions: [], refs: [] };
@@ -698,6 +701,9 @@
             manual.push(host + " -> " + target);
           }
         } catch (e) {
+          if (ctx.signal && ctx.signal.aborted) {
+            throw e;
+          }
         }
       }
     }
@@ -1124,6 +1130,9 @@
       await ctx.net.request(ctx.target.origin + "/", { mode: "no-cors", credentials: "omit", cache: "no-store", redirect: "follow" });
       return pass("HTTPS works and this browser accepts the certificate.");
     } catch (e) {
+      if (ctx.signal && ctx.signal.aborted) {
+        throw e;
+      }
       return fail("high", "This browser could not open " + ctx.target.origin + "/. The certificate may be invalid, expired or for another name, or the site may be down.", {
         evidence: [String(e.message || e)],
         actions: ["Open the address in a browser tab and read the certificate error.", "Renew or reissue the certificate so it covers this exact host name."]
@@ -1916,7 +1925,7 @@
     if (!handlers && !jsUrls && !inlineScripts) {
       return pass("No inline scripts or inline event handlers, so a strict CSP will work without changes.");
     }
-    return info(plural(inlineScripts, "inline script") + " without a nonce, " + plural(handlers, "inline event handler") + " and " + plural(jsUrls, "javascript: link") + ". These must be moved or given a nonce before a strict CSP can be enforced.", {
+    return info(plural(inlineScripts, "inline script") + " without a nonce, " + plural(handlers, "inline event handler") + " and " + plural(jsUrls, "javascript: link") + ". Before a strict CSP can be enforced, inline scripts need a nonce or a file of their own, and event handlers and javascript: links have to move into script files.", {
       actions: ["Move inline event handlers (onclick=...) into addEventListener calls in a script file.", "Give each remaining inline <script> a nonce that matches your CSP."]
     });
   }
@@ -2131,6 +2140,9 @@
           dead.push(host);
         }
       } catch (e) {
+        if (ctx.signal && ctx.signal.aborted) {
+          throw e;
+        }
       }
     }));
     if (listed.length) {
@@ -2153,9 +2165,14 @@
       when: (/* @__PURE__ */ new Date()).toISOString(),
       scripts: Object.fromEntries(scripts.map((s) => [redactUrlSecrets(s.src.split("#")[0]), s.sha256 || ""])),
       // A nonce changes on every response, so it is masked before comparing.
-      headers: Object.fromEntries(["content-security-policy", "strict-transport-security", "x-frame-options", "referrer-policy", "permissions-policy"].map((h2) => [h2, String(ctx.page.headers && ctx.page.headers[h2] || "").replace(/'nonce-[^']+'/g, "'nonce-*'")]))
+      // null when the page's own headers could not be read this time. That is not the same as headers being removed.
+      headers: !ctx.page.headers ? null : Object.fromEntries(["content-security-policy", "strict-transport-security", "x-frame-options", "referrer-policy", "permissions-policy"].map((h2) => [h2, String(ctx.page.headers && ctx.page.headers[h2] || "").replace(/'nonce-[^']+'/g, "'nonce-*'")]))
     };
     const before = ctx.baseline;
+    const readable = Boolean(now.headers);
+    if (!readable) {
+      now.headers = before && before.headers ? before.headers : null;
+    }
     if (ctx.saveBaseline) {
       ctx.saveBaseline(now);
     }
@@ -2165,7 +2182,7 @@
     const added = Object.keys(now.scripts).filter((src) => !(src in before.scripts));
     const removed = Object.keys(before.scripts).filter((src) => !(src in now.scripts));
     const changed = Object.keys(now.scripts).filter((src) => src in before.scripts && now.scripts[src] && before.scripts[src] && now.scripts[src] !== before.scripts[src]);
-    const headers = Object.keys(now.headers).filter((h2) => before.headers && h2 in before.headers && before.headers[h2] !== now.headers[h2]);
+    const headers = readable ? Object.keys(now.headers).filter((h2) => before.headers && h2 in before.headers && before.headers[h2] !== now.headers[h2]) : [];
     const total = added.length + removed.length + changed.length + headers.length;
     const since = " since the scan of " + String(before.when).slice(0, 10);
     if (!total) {
@@ -2173,7 +2190,7 @@
     }
     const evidence = [].concat(added.map((s) => "New script: " + truncate(s, 100))).concat(changed.map((s) => "Content changed: " + truncate(s, 100))).concat(removed.map((s) => "Removed script: " + truncate(s, 100))).concat(headers.map((h2) => "Header changed: " + h2 + (now.headers[h2] ? "" : " (now missing)")));
     const lostHeader = headers.some((h2) => !now.headers[h2]);
-    return warn(lostHeader ? "medium" : "low", plural(total, "change") + since + ": " + added.length + " new, " + changed.length + " changed and " + removed.length + " removed scripts, " + plural(headers.length, "header change") + ".", {
+    return warn(lostHeader ? "medium" : "low", plural(total, "change") + since + ". Scripts: " + added.length + " new, " + changed.length + " changed, " + removed.length + " removed. " + (readable ? "Headers: " + headers.length + " changed." : "The headers could not be read this time."), {
       evidence: evidence.slice(0, 20),
       actions: ["Match each change to a release or a marketing request you know about.", "Investigate anything nobody asked for. Unexpected script changes are how skimmers arrive.", "PCI DSS 11.6.1 asks for this comparison at least weekly on payment pages."],
       refs: [REF_PCI],
@@ -2291,6 +2308,9 @@
       try {
         res = await ctx.net.peek(origin + path, 4096, { credentials: "omit" });
       } catch (e) {
+        if (ctx.signal && ctx.signal.aborted) {
+          throw e;
+        }
         continue;
       }
       if (res.status !== 200 || !/^contact:/im.test(res.text) || /<html/i.test(res.text)) {
@@ -2367,7 +2387,7 @@
     if (!open2.length) {
       return pass("Asset folders do not list their contents" + (dirs.length ? " (" + plural(dirs.length, "folder") + " checked)." : "."));
     }
-    return warn("medium", plural(open2.length, "folder lists", "folders list") + " every file in it to anyone who asks.", {
+    return warn("medium", plural(open2.length, "folder lists its contents", "folders list their contents") + " to anyone who asks.", {
       evidence: open2,
       actions: ["Turn off directory listing (Options -Indexes in Apache, autoindex off in nginx).", "Check the listed folders for files that were never meant to be public."]
     });
@@ -2383,10 +2403,10 @@
   var OBSERVATORY = "https://observatory-api.mdn.mozilla.net/api/v2/scan?host=";
   var CERTSPOTTER = "https://api.certspotter.com/v1/issuances?include_subdomains=true&expand=dns_names&expand=issuer&domain=";
   var EXTERNAL_SERVICES = [
-    { name: "Mozilla HTTP Observatory", host: "observatory-api.mdn.mozilla.net", sends: "the host name", why: "header grade for sites Hotaru is not running on" },
+    { name: "Mozilla HTTP Observatory", host: "observatory-api.mdn.mozilla.net", sends: "the host name", why: "header grades when scanning from outside" },
     { name: "Cert Spotter (SSLMate)", host: "api.certspotter.com", sends: "the domain name", why: "certificate history and subdomain names" },
     { name: "RDAP (rdap.org and the domain registry)", host: "rdap.org", sends: "the domain name", why: "registration expiry date and transfer lock" },
-    { name: "retire.js database (GitHub)", host: "raw.githubusercontent.com", sends: "nothing about the site", why: "list of vulnerable JavaScript library versions" }
+    { name: "retire.js database (GitHub)", host: "raw.githubusercontent.com", sends: "nothing about the site", why: "the list of vulnerable JavaScript library versions" }
   ];
   async function loadCertificates(ctx) {
     const apex = await zoneApex(ctx);
@@ -2515,6 +2535,7 @@
       (ctx.page.links || []).forEach(push);
       (await sitemapUrls(ctx)).slice(0, limit * 2).forEach(push);
       const pages = [];
+      const visited = /* @__PURE__ */ new Set([ctx.page.url.split("#")[0]]);
       let fetched = 0;
       const sent = ctx.page.headers || {};
       const inert = /require-trusted-types-for/i.test([sent["content-security-policy"], sent["content-security-policy-report-only"], ctx.page.metaCsp].join(" "));
@@ -2525,7 +2546,9 @@
           try {
             const res = await ctx.net.text(url, { credentials: ctx.options.crawlAsUser ? "same-origin" : "omit", redirect: "follow" }, 2e4);
             const type = res.headers.get("content-type") || "";
-            if (res.ok && /html/i.test(type) && res.url.startsWith(origin + "/")) {
+            const final = res.url.split("#")[0];
+            if (res.ok && /html/i.test(type) && res.url.startsWith(origin + "/") && !visited.has(final)) {
+              visited.add(final);
               const snap = await ctx.parseHtml(res.text, res.url, { inert });
               const headers = {};
               res.headers.forEach((value, name) => {
@@ -2743,7 +2766,7 @@
     if (!issues.length && !until && !status.length) {
       return info("The registry record for " + apex + " lists neither an expiry date nor a status.");
     }
-    const ok = "The domain registration is current" + (until ? " until " + until : "") + (locked ? " and locked against transfer." : ". The registry lists no status, so the transfer lock could not be confirmed.");
+    const ok = (until ? "The domain registration is current until " + until : "The registry lists no expiry date for the domain") + (locked ? " and locked against transfer." : ". The registry lists no status, so the transfer lock could not be confirmed.");
     return fromIssues(issues, ok, { evidence, data: { expires: expires || null, status } });
   }
   async function bimiDane(ctx) {
@@ -2805,6 +2828,9 @@
       }
     }
     const note = active || kind === "shopify" ? [] : ["Platform-specific paths were not requested. Tick the permission box and run a standard scan to check them."];
+    if (!issues.length && (!active || kind === "shopify")) {
+      return info(name + " was recognised. " + (kind === "shopify" ? "Shopify hosts the platform, so there are no platform paths to check." : "Its platform-specific paths were not checked."), { evidence: note, data: { cms: kind, generator, probed: false } });
+    }
     return fromIssues(issues, name + " was recognised and no platform-specific exposure was found.", { evidence: note, data: { cms: kind, generator, probed: active } });
   }
   var TRACKERS = ["google-analytics.com", "doubleclick.net", "googlesyndication.com", "googleadservices.com", "facebook.net", "facebook.com", "hotjar.com", "clarity.ms", "tiktok.com", "licdn.com", "criteo.com", "criteo.net", "taboola.com", "outbrain.com", "bing.com", "ads-twitter.com", "segment.com", "segment.io", "mixpanel.com", "amplitude.com", "hubspot.com", "hs-analytics.net", "fullstory.com", "mouseflow.com", "yandex.ru", "pinterest.com", "snapchat.com", "sc-static.net", "adnxs.com", "quantserve.com", "scorecardresearch.com"];
@@ -3899,10 +3925,13 @@
       flow.need(50);
       flow.label("Public services contacted from the browser", M, flow.y + 6);
       flow.y += 13;
-      flow.para("DNS over HTTPS (cloudflare-dns.com, dns.google): receives the domain names that were looked up.", { size: 9.5, indent: 16, bullet: "-", gap: 2 });
+      const dns = report.capabilities.includes("dns");
+      if (dns) {
+        flow.para("DNS over HTTPS (cloudflare-dns.com, dns.google): receives the domain names that were looked up.", { size: 9.5, indent: 16, bullet: "-", gap: 2 });
+      }
       if (report.capabilities.includes("external")) {
-        for (const s of EXTERNAL_SERVICES) {
-          flow.para(s.name + " (" + s.host + "): receives " + s.sends + ". Used for the " + s.why + ".", { size: 9.5, indent: 16, bullet: "-", gap: 2 });
+        for (const s of EXTERNAL_SERVICES.filter((x) => dns || x.sends === "nothing about the site")) {
+          flow.para(s.name + " (" + s.host + "): receives " + s.sends + ". Used for " + s.why + ".", { size: 9.5, indent: 16, bullet: "-", gap: 2 });
         }
       }
     }
@@ -3912,10 +3941,11 @@
     pdf.pages.forEach((page, i) => {
       pdf.page = page;
       const y = pdf.height - 36;
-      pdf.text("Hotaru " + report.version + "   " + report.target.host + "   " + report.finishedAt.slice(0, 10), M, y, { size: 7.5, color: FAINT });
+      const host = report.target.host.length > 60 ? report.target.host.slice(0, 57) + "..." : report.target.host;
+      pdf.text("Hotaru " + report.version + "   " + host + "   " + report.finishedAt.slice(0, 10), M, y, { size: 7.5, color: FAINT });
       pdf.text("Page " + (i + 1) + " of " + total, pdf.width - M, y, { size: 7.5, color: FAINT, align: "right" });
       if (i === 0) {
-        pdf.text("Automated findings. Have a person confirm them before acting.", pdf.width / 2, y, { size: 7.5, color: FAINT, align: "center" });
+        pdf.text("Automated findings. Have a person confirm them before acting.", pdf.width / 2, y - 11, { size: 7.5, color: FAINT, align: "center" });
       }
     });
   }
@@ -4692,6 +4722,10 @@
     "high": "\u9AD8",
     "medium": "\u4E2D",
     "low": "\u4F4E",
+    "{n} critical": "\u91CD\u5927 {n}",
+    "{n} high": "\u9AD8 {n}",
+    "{n} medium": "\u4E2D {n}",
+    "{n} low": "\u4F4E {n}",
     "Grade {grade}": "\u8A55\u4FA1 {grade}",
     "partial: {n}% of checks": "\u4E00\u90E8\u306E\u307F\uFF08\u5168\u9805\u76EE\u306E{n}%\uFF09",
     "{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.": "{counted}\u9805\u76EE\u3092\u96C6\u8A08\uFF08\u5168\u4F53\u306E{coverage}%\uFF09\u3002\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u304B\u3089{requests}\u4EF6\u306E\u30EA\u30AF\u30A8\u30B9\u30C8\u3092{seconds}\u79D2\u3067\u9001\u4FE1\u3057\u307E\u3057\u305F\u3002",
@@ -4743,7 +4777,7 @@
     "I own this site or have permission to test it. ": "\u3053\u306E\u30B5\u30A4\u30C8\u306E\u6240\u6709\u8005\u3067\u3042\u308B\u304B\u3001\u8A3A\u65AD\u306E\u8A31\u53EF\u3092\u5F97\u3066\u3044\u307E\u3059\u3002",
     "On the site, lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups). From outside, it sends one request with your cookies for that site, to test CORS. Without this it only reads what any visitor is sent.": "\u30B5\u30A4\u30C8\u4E0A\u3067\u5B9F\u884C\u3059\u308B\u3068\u3001\u4EE3\u8868\u7684\u306A\u6A5F\u5BC6\u30D1\u30B9\uFF08/.git/HEAD\u3001/.env\u3001\u30D0\u30C3\u30AF\u30A2\u30C3\u30D7\u306A\u3069\uFF09\u304C\u516C\u958B\u3055\u308C\u3066\u3044\u306A\u3044\u304B\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002\u5916\u304B\u3089\u306E\u8A3A\u65AD\u3067\u306F\u3001CORS\u3092\u8ABF\u3079\u308B\u305F\u3081\u306B\u305D\u306E\u30B5\u30A4\u30C8\u306ECookie\u3092\u4ED8\u3051\u305F\u30EA\u30AF\u30A8\u30B9\u30C8\u30921\u4EF6\u9001\u308A\u307E\u3059\u3002\u672A\u9078\u629E\u306E\u5834\u5408\u306F\u3001\u901A\u5E38\u306E\u8A2A\u554F\u8005\u306B\u9001\u3089\u308C\u308B\u7BC4\u56F2\u3060\u3051\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002",
     "Allow lookups at public services. ": "\u5916\u90E8\u306E\u516C\u958B\u30B5\u30FC\u30D3\u30B9\u3078\u306E\u7167\u4F1A\u3092\u8A31\u53EF\u3057\u307E\u3059\u3002",
-    "Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.": "\u30C9\u30E1\u30A4\u30F3\u540D\u3092{services}\u306B\u9001\u4FE1\u3057\u307E\u3059\u3002DNS\u306E\u554F\u3044\u5408\u308F\u305B\u306F\u5E38\u306BHTTPS\u7D4C\u7531\u3067Cloudflare\u307E\u305F\u306FGoogle\u3092\u4F7F\u7528\u3057\u307E\u3059\u3002",
+    "Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.": "\u30C9\u30E1\u30A4\u30F3\u540D\u3092{services}\u306B\u9001\u4FE1\u3057\u307E\u3059\u3002DNS\u306E\u554F\u3044\u5408\u308F\u305B\u306F\u3001\u5E38\u306BHTTPS\u7D4C\u7531\u3067Cloudflare\u307E\u305F\u306FGoogle\u3078\u9001\u3089\u308C\u307E\u3059\u3002",
     "Starting": "\u958B\u59CB\u3057\u3066\u3044\u307E\u3059",
     "Scanning {target}": "{target}\u3092\u8A3A\u65AD\u4E2D",
     "Stop and show what was found": "\u4E2D\u6B62\u3057\u3066\u3053\u3053\u307E\u3067\u306E\u7D50\u679C\u3092\u8868\u793A",
@@ -5059,7 +5093,7 @@
             doc,
             "p",
             { class: "ht-counts" },
-            ["critical", "high", "medium", "low"].map((sev) => h(doc, "span", { class: "ht-count" + (s.counts[sev] ? " ht-sev-" + sev : "") }, s.counts[sev] + " " + tr(sev)))
+            ["critical", "high", "medium", "low"].map((sev) => h(doc, "span", { class: "ht-count" + (s.counts[sev] ? " ht-sev-" + sev : "") }, tr("{n} " + sev, { n: s.counts[sev] })))
           ),
           h(doc, "p", { class: "ht-muted" }, tr("{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.", { counted: s.counted, coverage: s.coverage, requests: report.requests, seconds: Math.max(1, Math.round(report.durationMs / 1e3)) }))
         )

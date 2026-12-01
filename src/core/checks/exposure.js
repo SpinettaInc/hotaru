@@ -112,6 +112,7 @@ async function securityTxt(ctx) {
         try {
             res = await ctx.net.peek(origin + path, 4096, { credentials: 'omit' });
         } catch (e) {
+            if (ctx.signal && ctx.signal.aborted) { throw e; }
             continue;
         }
         if (res.status !== 200 || !/^contact:/im.test(res.text) || /<html/i.test(res.text)) { continue; }
@@ -175,7 +176,7 @@ async function listings(ctx) {
         await sleep(ctx.options.probeDelay, ctx.signal);
     }
     if (!open.length) { return pass('Asset folders do not list their contents' + (dirs.length ? ' (' + plural(dirs.length, 'folder') + ' checked).' : '.')); }
-    return warn('medium', plural(open.length, 'folder lists', 'folders list') + ' every file in it to anyone who asks.', {
+    return warn('medium', plural(open.length, 'folder lists its contents', 'folders list their contents') + ' to anyone who asks.', {
         evidence: open,
         actions: ['Turn off directory listing (Options -Indexes in Apache, autoindex off in nginx).', 'Check the listed folders for files that were never meant to be public.']
     });
