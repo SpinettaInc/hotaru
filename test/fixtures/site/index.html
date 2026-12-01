@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weak shop (test fixture)</title>
+<script type="application/ld+json">{"@type":"Store"}</script>
+<script src="https://code.jquery.com/jquery-1.12.4.min.js"></script>
+<script src="app.js"></script>
+<script>document.getElementById('out') && (document.getElementById('out').innerHTML = location.hash);</script>
+<script>var cfg = { stripe: "__FAKE_STRIPE_KEY__" };</script>
+</head>
+<body>
+<h1>Weak shop</h1>
+<p id="out"></p>
+<div class="card" onclick="void 0" style="cursor:pointer;width:200px;height:40px">Open product</div>
+<form action="http://shop.example/login" method="post">
+    <input name="user" value="typed-by-visitor">
+    <input type="password" name="pass" value="typed-by-visitor">
+    <button>Log in</button>
+</form>
+<iframe src="https://aff.example.net/click" referrerpolicy="no-referrer" style="width:1px;height:1px;position:absolute;left:-9999px"></iframe>
+<img src="http://img.example.net/a.png" alt="">
+<script src="http://cdn.example.net/old.js"></script>
+<a href="about.html">About</a>
+<a href="/logout">Log out</a>
+</body>
+</html>

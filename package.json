@@ -1,0 +1,30 @@
+{
+  "name": "hotaru",
+  "version": "0.1.0",
+  "description": "Website security scanner that runs entirely in the visitor's browser. Scores a site, lists what to fix and writes a PDF report. No server.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test test/*.test.mjs",
+    "test:browser": "node scripts/build.mjs && node scripts/browser-check.mjs",
+    "lint": "eslint .",
+    "check": "npm run lint && npm test",
+    "serve": "python3 -m http.server 4174 --directory public"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "esbuild": "^0.25.0",
+    "eslint": "^10.14.0",
+    "globals": "^17.14.0",
+    "jsdom": "^25.0.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-sri="sha384-WVL6xaq7WROcyZxHzfj5L42h1DPlpiSBc58jZ6qg+rGmwqMcnAdWP+hlZViAKaiG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotaru: website security scan that runs in your browser</title>
+<meta name="description" content="Scan a website's security from your own browser. Hotaru checks headers, scripts, DNS, email and exposed files, gives a score, tells you what to fix and writes a PDF report. No server, no account.">
+<meta name="theme-color" content="#0A0F1F">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/ui.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="ht-root">
+<header class="top">
+    <a class="brand" href="./"><img src="logo.svg" alt="" width="28" height="28"> Hotaru</a>
+    <nav aria-label="Sections">
+        <a href="#checks">What it checks</a>
+        <a href="#inside">Scan from inside</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#library">Library</a>
+    </nav>
+</header>
+
+<main>
+<section class="hero">
+    <h1>Free website <span class="glow">security scan</span></h1>
+    <p class="lead">Enter a domain below to check that website's security. The scan runs in your browser and ends with a score, a fix list and a PDF report.</p>
+    <div class="card" id="scanner"><noscript>Hotaru is a JavaScript program. Turn JavaScript on to run a scan.</noscript></div>
+</section>
+
+<section id="checks">
+    <h2>What it checks</h2>
+    <p class="lead">43 checks in eight areas. Each finding shows what Hotaru saw and the steps to fix it.</p>
+    <div class="grid">
+        <article><h3>Scripts and supply chain</h3><p>An inventory of every script with its SHA-256 hash. Known-compromised domains, look-alike hosts, dead domains that someone could re-register, and code patterns from published skimmer, cloaker and affiliate-fraud cases. Libraries with known vulnerabilities. What changed since your last scan.</p></article>
+        <article><h3>Security headers</h3><p>Reads your Content-Security-Policy rule by rule, and checks HSTS, clickjacking protection and the other security headers. A crawl shows which pages are missing them.</p></article>
+        <article><h3>Exposed files</h3><p>Looks for files that should not be public: .git folders, .env files, database dumps, backups and debug pages. Finds API keys left in the page source.</p></article>
+        <article><h3>Cookies, storage and forms</h3><p>Finds session cookies that scripts can read, login tokens kept in localStorage, and login or payment forms that send data over HTTP or to another site.</p></article>
+        <article><h3>Email and DNS</h3><p>Checks SPF, DMARC and DKIM, which stop other people sending mail as your domain. Finds DNS records that still point at cloud services you have closed.</p></article>
+        <article><h3>Runtime watch</h3><p>Watches the page while you use it, in a deep scan. Records which hosts it contacts after loading, and whether anything is sent while you type a password or card number.</p></article>
+    </div>
+</section>
+
+<section id="inside">
+    <h2>Scan from inside the site</h2>
+    <p class="lead">Browsers only let a page read the headers, cookies and scripts of its own site. Typing a domain above gives the outside view. For the full scan, open Hotaru on the site itself. Pick one of three ways.</p>
+    <div class="grid three">
+        <article>
+            <h3>1. Bookmarklet</h3>
+            <p>Drag this button to your bookmarks bar. Open your site, then click the bookmark.</p>
+            <p><a class="ht-btn ht-btn-primary" id="bookmarklet" href="#inside">Hotaru scan</a></p>
+            <p class="ht-muted" id="bookmarklet-hint">If your site's CSP blocks outside scripts the panel will not appear. That is the policy working. Use the console instead.</p>
+        </article>
+        <article>
+            <h3>2. Console</h3>
+            <p>Open your site, press F12, choose Console, paste and press Enter. This works under any CSP because you are running the code yourself.</p>
+            <p><button class="ht-btn" type="button" id="copy-console">Copy the scanner code</button></p>
+            <p class="ht-muted" id="copy-console-hint">Copies the whole scanner (about 224 KB), so nothing is fetched from this site.</p>
+        </article>
+        <article>
+            <h3>3. Script tag</h3>
+            <p>Add it to a staging page, or self-host the file. The integrity hash pins this exact build.</p>
+            <pre><code id="tag-code"></code></pre>
+            <p><button class="ht-btn" type="button" id="copy-tag">Copy</button></p>
+        </article>
+    </div>
+</section>
+
+<section id="privacy">
+    <h2>What leaves your browser</h2>
+    <div class="grid">
+        <article><h3>To this site: nothing about your scan</h3><p>Hotaru is a set of static files. The page asks this site only for its own files, such as the scanner code when you press Copy. Your results, the PDF and the JSON are made on your device.</p></article>
+        <article><h3>To the site you scan</h3><p>GET requests for its pages, scripts, sitemap.xml and security.txt. If you tick the permission box, Hotaru also asks for a fixed list of file paths, your asset folders and your source maps, three at a time. From outside, the box adds one request that carries your cookies for that site, to test CORS. It never submits a form, logs in or sends an attack.</p></article>
+        <article><h3>To public services</h3><p>DNS lookups go to Cloudflare or Google over HTTPS. If you allow other lookups, the domain name is sent to Mozilla HTTP Observatory and Cert Spotter, and the retire.js list is downloaded from GitHub. Untick the box to skip these.</p></article>
+        <article><h3>About your visitors: nothing</h3><p>Hotaru examines a website. It does not read what people type, their messages or their files. Cookie and storage values are matched against token patterns in memory and only the key name is kept. This is the opposite of the "client-side scanning" of private content debated in encryption policy.</p></article>
+    </div>
+    <p class="ht-muted limits">Limits. Hotaru checks configuration and what a browser can see. It does not test server-side code, so it will not find SQL injection or broken access control. A clean result does not mean the site is safe. Scan only sites you own or have permission to test.</p>
+</section>
+
+<section id="library">
+    <h2>Use it as a library</h2>
+    <p class="lead">One file, no dependencies. Call it from your own page or from a scheduled browser job. The result is a plain object you can store or send wherever you want.</p>
+    <pre><code>&lt;script src="hotaru.js"&gt;&lt;/script&gt;
+&lt;script type="module"&gt;
+const report = await Hotaru.scan({
+    profile: 'standard',        // quick | standard | deep
+    authorized: true,           // you may test this site: enables file probes
+    onEvent: (e) =&gt; console.log(e.type, e.title || '')
+});
+console.log(report.score.score, report.score.grade);
+Hotaru.downloadPdf(report);     // built in the browser
+&lt;/script&gt;</code></pre>
+    <p>Source, issues and the full check list: <a href="https://github.com/SpinettaInc/hotaru">github.com/SpinettaInc/hotaru</a>. Licensed GPL-3.0-or-later.</p>
+</section>
+</main>
+
+<footer>
+    <p>Hotaru 0.1.0. Made by <a href="https://spinetta.tech">Spinetta</a>. Hotaru (蛍) is Japanese for firefly: a small light in the dark.</p>
+</footer>
+<script src="hotaru.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

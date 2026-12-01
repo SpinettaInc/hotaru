@@ -1,0 +1,172 @@
+/* Page layout of the Hotaru web app. The scanner component is styled in ui.css. */
+
+html {
+    scroll-behavior: smooth;
+    background: #0a0f1f;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(700px 420px at 85% -5%, rgb(216 242 92 / 14%), transparent 70%),
+        radial-gradient(600px 400px at 0% 10%, rgb(76 155 255 / 12%), transparent 70%),
+        #0a0f1f;
+    background-repeat: no-repeat;
+    font-size: 18px;
+}
+
+.top,
+main,
+footer {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+.top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+    align-items: center;
+    padding-top: 22px;
+    padding-bottom: 22px;
+}
+
+.brand {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-right: auto;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--ht-ink);
+    text-decoration: none;
+}
+
+.top nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+}
+
+.top nav a {
+    color: var(--ht-muted);
+    text-decoration: none;
+}
+
+.top nav a:hover {
+    color: var(--ht-ink);
+}
+
+.hero {
+    padding: 48px 0 32px;
+}
+
+h1 {
+    max-width: 16ch;
+    margin: 0 0 20px;
+    font-size: clamp(42px, 7.2vw, 88px);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+}
+
+.glow {
+    color: var(--ht-glow);
+    text-shadow: 0 0 40px rgb(216 242 92 / 35%);
+}
+
+h2 {
+    margin: 0 0 12px;
+    font-size: clamp(32px, 4.6vw, 56px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+}
+
+.lead {
+    max-width: 62ch;
+    margin: 0 0 28px;
+    font-size: clamp(19px, 2vw, 24px);
+    color: var(--ht-muted);
+}
+
+.card {
+    padding: clamp(18px, 3vw, 32px);
+    background: rgb(17 24 48 / 85%);
+    border: 1px solid var(--ht-line);
+    border-radius: 20px;
+}
+
+main > section {
+    padding: 56px 0;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+}
+
+.grid article {
+    padding: 22px 24px;
+    background: var(--ht-panel);
+    border: 1px solid var(--ht-line);
+    border-radius: 16px;
+}
+
+.grid article h3 {
+    margin: 0 0 8px;
+    font-size: 22px;
+}
+
+.grid article p {
+    color: var(--ht-muted);
+    font-size: 16.5px;
+}
+
+.grid article p:last-child {
+    margin-bottom: 0;
+}
+
+pre {
+    margin: 0 0 12px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #d6def2;
+    background: #070b17;
+    border: 1px solid var(--ht-line);
+    border-radius: 12px;
+}
+
+.grid pre {
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+#bookmarklet {
+    display: inline-block;
+    text-decoration: none;
+    cursor: grab;
+}
+
+.limits {
+    max-width: 80ch;
+    margin-top: 24px;
+}
+
+footer {
+    padding-top: 28px;
+    padding-bottom: 48px;
+    color: var(--ht-muted);
+    font-size: 15px;
+    border-top: 1px solid var(--ht-line);
+}
+
+@media (max-width: 600px) {
+    body { font-size: 17px; }
+    .top, main, footer { padding-left: 16px; padding-right: 16px; }
+    main > section { padding: 40px 0; }
+}
