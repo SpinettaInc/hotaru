@@ -130,7 +130,7 @@ async function dmarc(ctx) {
         if (found.length) { record = found[0]; at = name; break; }
     }
     if (!record) {
-        return fail('high', 'No DMARC record: receivers have no instruction to reject mail that fakes @' + apex + '.', {
+        return fail('high', 'No DMARC record. Receiving mail servers have no policy to reject mail that fakes @' + apex + '.', {
             actions: [
                 'Publish a TXT record at _dmarc.' + apex + ': v=DMARC1; p=none; rua=mailto:dmarc@' + apex,
                 'Read the aggregate reports for two to four weeks and fix any of your own senders that fail SPF and DKIM.',

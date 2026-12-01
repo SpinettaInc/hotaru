@@ -8,8 +8,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { launchChrome } from './cdp.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const outDir = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'hotaru-browser-check'));
@@ -52,51 +52,15 @@ const appUrl = 'http://127.0.0.1:' + app.address().port + '/';
 // A name instead of an IP address, so the example report reads like a real one.
 const siteUrl = 'http://weak-shop.test:' + site.address().port + '/';
 
-const chromeBin = ['google-chrome', 'chromium', 'chromium-browser'].find((b) => process.env.PATH.split(':').some((p) => fs.existsSync(path.join(p, b))));
-if (!chromeBin) { console.error('Chrome not found'); process.exit(2); }
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hotaru-chrome-'));
-const chrome = spawn(chromeBin, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--window-size=1280,1600', '--host-resolver-rules=MAP weak-shop.test 127.0.0.1', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-const wsUrl = await new Promise((resolve, reject) => {
-    let err = '';
-    chrome.stderr.on('data', (d) => { err += d; const m = err.match(/DevTools listening on (ws:\/\/\S+)/); if (m) { resolve(m[1]); } });
-    setTimeout(() => reject(new Error('Chrome did not start: ' + err.slice(0, 300))), 20000);
-});
-const ws = new WebSocket(wsUrl);
-await new Promise((resolve) => ws.addEventListener('open', resolve));
-let seq = 0;
-const waiting = new Map();
-const problems = [];
-ws.addEventListener('message', (m) => {
-    const msg = JSON.parse(m.data);
-    if (msg.id && waiting.has(msg.id)) { waiting.get(msg.id)(msg); waiting.delete(msg.id); }
-    if (msg.method === 'Runtime.exceptionThrown') { problems.push('exception: ' + (msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text)); }
-    if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') { problems.push('console: ' + msg.params.entry.text + ' ' + (msg.params.entry.url || '')); }
-});
-const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
-    const id = ++seq;
-    waiting.set(id, (msg) => (msg.error ? reject(new Error(method + ': ' + msg.error.message)) : resolve(msg.result)));
-    ws.send(JSON.stringify({ id, method, params, sessionId }));
-});
+// The test site is plain http on a made-up name. Telling Chrome to treat it as secure lets the page
+// hash its scripts (crypto.subtle), as it would on a real https site.
+const chrome = await launchChrome({ flags: ['--host-resolver-rules=MAP weak-shop.test 127.0.0.1', '--unsafely-treat-insecure-origin-as-secure=' + siteUrl.replace(/\/$/, '')] });
+const problems = chrome.problems;
 
 async function openPage(url) {
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
-    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-    const s = (method, params) => send(method, params, sessionId);
-    await s('Page.enable');
-    await s('Runtime.enable');
-    await s('Log.enable');
-    await s('Page.navigate', { url });
-    await new Promise((r) => setTimeout(r, 1500));
-    const evaluate = async (expression, timeout = 240000) => {
-        const r = await s('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, timeout });
-        if (r.exceptionDetails) { throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); }
-        return r.result.value;
-    };
-    const shot = async (name, full = true) => {
-        const r = await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: full });
-        fs.writeFileSync(path.join(outDir, name), Buffer.from(r.data, 'base64'));
-    };
-    return { evaluate, shot, s };
+    const tab = await chrome.openTab(url);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return { evaluate: tab.evaluate, shot: (name, full = true) => tab.screenshot(path.join(outDir, name), { full }) };
 }
 
 const summary = (r) => r.results.filter((x) => x.status !== 'skip').map((x) => '  ' + x.status.toUpperCase().padEnd(5) + ' ' + (x.status === 'fail' || x.status === 'warn' ? x.severity.padEnd(8) : ''.padEnd(8)) + ' ' + x.id.padEnd(24) + ' ' + x.summary.slice(0, 110)).join('\n');
@@ -168,7 +132,7 @@ try {
     console.error('FAIL ' + e.stack);
     failed = true;
 } finally {
-    chrome.kill();
+    await chrome.close();
     app.close();
     site.close();
 }

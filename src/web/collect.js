@@ -9,7 +9,12 @@ import { siteOf, hostOfUrl, sha256Hex, truncate } from '../core/util.js';
 import { findSecrets } from '../core/scripts.js';
 
 export const SELF_ATTRIBUTE = 'data-hotaru';
+
+// Set by the browser extension through open(). Held here, not on window, so page scripts cannot read it later.
 let extensionCookies = null;
+export function setExtensionCookies(list) {
+    extensionCookies = Array.isArray(list) ? list : null;
+}
 const NON_SCRIPT_TYPE = /json|template|html|importmap|speculationrules|x-|text\/plain/i;
 const CARD_FIELD = /card.?num|cc.?num|ccnum|cardnumber|cvv|cvc|card.?code|security.?code/i;
 
@@ -279,7 +284,8 @@ const CONSENT_TOOLS = [
     ['Usercentrics', (w) => w.UC_UI || w.usercentrics], ['iubenda', (w) => w._iub], ['Osano', (w) => w.Osano], ['Complianz', (w) => w.cmplz_set_consent || w.complianz],
     ['Didomi', (w) => w.Didomi || w.didomiOnReady], ['Klaro', (w) => w.klaro], ['Termly', (w) => w.Termly], ['a TCF consent tool', (w) => typeof w.__tcfapi === 'function']
 ];
-const CONSENT_STORED = /^(OptanonAlertBoxClosed|OptanonConsent|CookieConsent|cookieyes-consent|euconsent-v2|_iub_cs-|cmplz_|didomi_token|klaro|cookie_consent|cookieconsent_status|osano_consentmanager|termly|uc_user_interaction)/i;
+// Only names that appear after the visitor has answered. OptanonConsent and cookieyes-consent are written on the first page load.
+const CONSENT_STORED = /^(OptanonAlertBoxClosed|CookieConsent|euconsent-v2|_iub_cs-|cmplz_|didomi_token|klaro|cookie_consent|cookieconsent_status|osano_consentmanager|termly|uc_user_interaction)/i;
 
 /* Service workers, the CMS behind the page and the state of its consent tool. */
 async function readPlatform(win, snap) {
@@ -362,15 +368,9 @@ export async function collectPage(win, net, onProgress) {
         }
     }
     snap.cookies = await readCookies(win);
-    // The browser extension passes in every cookie with its flags (never the values).
-    // It is taken off the page straight away, so the page's own scripts do not get to read cookie names they could not see before.
-    if (win.__hotaruExtension && Array.isArray(win.__hotaruExtension.cookies)) {
-        extensionCookies = win.__hotaruExtension.cookies;
-        try { delete win.__hotaruExtension; } catch (e) { win.__hotaruExtension = undefined; }
-    }
-    const fromExtension = extensionCookies;
-    if (fromExtension) {
-        snap.cookies = fromExtension.slice(0, 300).map((c) => ({ name: String(c.name || ''), httpOnly: c.httpOnly === true, secure: c.secure === true, sameSite: typeof c.sameSite === 'string' ? c.sameSite.toLowerCase().replace('no_restriction', 'none') : null }));
+    // The browser extension hands over every cookie with its flags (never the values).
+    if (extensionCookies) {
+        snap.cookies = extensionCookies.slice(0, 300).map((c) => ({ name: String(c.name || ''), httpOnly: c.httpOnly === true, secure: c.secure === true, sameSite: typeof c.sameSite === 'string' ? c.sameSite.toLowerCase().replace('no_restriction', 'none') : null }));
         snap.cookiesComplete = true;
     }
     Object.assign(snap, await readPlatform(win, snap));

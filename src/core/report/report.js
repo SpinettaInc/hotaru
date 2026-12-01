@@ -27,7 +27,7 @@ const STATUS = {
 };
 const SEVERITY = { critical: hexColor('#A1121F'), high: hexColor('#D92D20'), medium: hexColor('#C77700'), low: hexColor('#3B6FD4'), info: FAINT };
 
-export function gradeColor(score) {
+function gradeColor(score) {
     if (score === null) { return FAINT; }
     if (score >= 85) { return STATUS.pass.color; }
     if (score >= 55) { return STATUS.warn.color; }
@@ -97,9 +97,9 @@ function verdict(report) {
     const c = report.score.counts;
     const n = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
     if (report.score.score === null) { return 'No checks could be counted in this scan.'; }
-    if (c.critical) { return n(c.critical, 'critical finding') + ' to deal with now.'; }
+    if (c.critical) { return n(c.critical, 'critical finding') + ' to fix immediately.'; }
     if (c.high) { return n(c.high, 'high-severity finding') + ' to fix first.'; }
-    if (c.medium + c.low) { return 'Nothing serious. ' + n(c.medium + c.low, 'smaller finding') + ' to tidy up.'; }
+    if (c.medium + c.low) { return 'No critical or high findings. ' + n(c.medium + c.low, 'medium or low finding') + ' to review.'; }
     return 'Nothing to fix in the checks that ran.';
 }
 

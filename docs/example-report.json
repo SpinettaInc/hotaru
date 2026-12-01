@@ -15,9 +15,9 @@
   "crawl"
  ],
  "cancelled": false,
- "startedAt": "2026-12-01T03:35:41.128Z",
- "finishedAt": "2026-12-01T03:35:42.795Z",
- "durationMs": 1667,
+ "startedAt": "2026-12-01T05:07:54.331Z",
+ "finishedAt": "2026-12-01T05:07:55.995Z",
+ "durationMs": 1664,
  "requests": 45,
  "results": [
   {
@@ -149,7 +149,7 @@
    "refs": [
     "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy"
    ],
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "headers.isolation",
@@ -200,7 +200,7 @@
    "evidence": [],
    "actions": [],
    "refs": [],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "transport.certificates",
@@ -243,8 +243,7 @@
    "summary": "5 scripts on the page: 1 first-party, 2 third-party from 2 companies, 2 inline.",
    "evidence": [
     "jquery.com",
-    "example.net",
-    "1 script injected by extensions in this browser were left out. Scan in a private window or a clean profile so extensions do not touch the page."
+    "example.net"
    ],
    "actions": [
     "Keep this list as your script inventory, with a written reason for each entry. PCI DSS 6.4.3 requires this for payment pages.",
@@ -263,7 +262,7 @@
       "integrity": false,
       "dynamic": false,
       "size": 97163,
-      "sha256": ""
+      "sha256": "668b046d12db350ccba6728890476b3efee53b2f42dbb84743e5e9f1ae0cc404"
      },
      {
       "source": "http://weak-shop.test/app.js",
@@ -272,7 +271,7 @@
       "integrity": false,
       "dynamic": false,
       "size": 262,
-      "sha256": ""
+      "sha256": "bc96195a55c63e92413b8ee7d4a439fa2fe479de4446a6528636a652499259e2"
      },
      {
       "source": "(inline #1)",
@@ -281,7 +280,7 @@
       "integrity": false,
       "dynamic": false,
       "size": 93,
-      "sha256": ""
+      "sha256": "87ebef523f580c8383a4a6cc1d16cdfcc412d11d25256d20cecafe718c339364"
      },
      {
       "source": "(inline #2)",
@@ -290,7 +289,7 @@
       "integrity": false,
       "dynamic": false,
       "size": 63,
-      "sha256": ""
+      "sha256": "4158e0acbcdbe3e550f5c8ddf8e2d57671673eb16e46c9d48e61119186bbf01a"
      },
      {
       "source": "http://cdn.example.net/old.js",
@@ -307,7 +306,7 @@
      "cdn.example.net"
     ]
    },
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "scripts.behaviour",
@@ -319,7 +318,7 @@
    "severity": "info",
    "summary": "No known-bad domains or hostile code patterns in 5 scripts.",
    "evidence": [
-    "1 third-party script could not be read because the host does not allow cross-origin reads. Their hosts were still checked."
+    "1 third-party script could not be read across origins. The host names were still checked."
    ],
    "actions": [],
    "refs": [],
@@ -434,10 +433,10 @@
    "refs": [],
    "data": {
     "baseline": {
-     "when": "2026-12-01T03:35:41.148Z",
+     "when": "2026-12-01T05:07:54.351Z",
      "scripts": {
-      "https://code.jquery.com/jquery-1.12.4.min.js": "",
-      "http://weak-shop.test/app.js": "",
+      "https://code.jquery.com/jquery-1.12.4.min.js": "668b046d12db350ccba6728890476b3efee53b2f42dbb84743e5e9f1ae0cc404",
+      "http://weak-shop.test/app.js": "bc96195a55c63e92413b8ee7d4a439fa2fe479de4446a6528636a652499259e2",
       "http://cdn.example.net/old.js": ""
      },
      "headers": {
@@ -459,9 +458,9 @@
    "long": false,
    "status": "warn",
    "severity": "medium",
-   "summary": "1 cookie problem found among the 1 cookie scripts can read.",
+   "summary": "1 cookie issue across 1 script-readable cookie.",
    "evidence": [
-    "Cookies with the HttpOnly flag are invisible to scripts, which is the point, so they are not listed here.",
+    "HttpOnly cookies are hidden from page scripts and are not listed here.",
     "Cookie \"PHPSESSID\" looks like a session or login cookie and is readable by JavaScript (no HttpOnly flag)."
    ],
    "actions": [
@@ -480,7 +479,7 @@
    "long": false,
    "status": "warn",
    "severity": "medium",
-   "summary": "1 token or key is kept in web storage, where every script on the page, including third-party tags, can read them.",
+   "summary": "1 token or key found in web storage. Every script on the page, including third-party tags, can read web storage.",
    "evidence": [
     "localStorage key \"session\": JSON Web Token (value not recorded)"
    ],
@@ -502,11 +501,10 @@
    "long": false,
    "status": "fail",
    "severity": "critical",
-   "summary": "2 secret keys are published in code that every visitor downloads.",
+   "summary": "1 secret key is published in code that every visitor downloads.",
    "evidence": [
     "Stripe secret key in page HTML: sk_l... (38 characters)",
-    "JSON Web Token in http://weak-shop.test/app.js: eyJh... (67 characters)",
-    "Stripe secret key in inline script: sk_l... (38 characters)"
+    "JSON Web Token in http://weak-shop.test/app.js: eyJh... (67 characters)"
    ],
    "actions": [
     "Treat every key that reached a browser as public: revoke and reissue it.",
@@ -599,12 +597,12 @@
    "long": false,
    "status": "info",
    "severity": "info",
-   "summary": "Attack surface of this page: 1 form, 2 inputs, 3 links and buttons, and 1 clickable element that scanners which only follow links and buttons would miss.",
+   "summary": "Interactive elements on this page: 1 form, 2 inputs, 3 links and buttons, plus 1 script-clickable element that link-only scanners miss.",
    "evidence": [
     "<div class=\"card\">"
    ],
    "actions": [
-    "When you commission a penetration test or run a crawler, check that it drives the page like a user would. Elements made clickable only by script are where traditional crawlers lose coverage."
+    "Make sure any crawler or penetration test drives the page in a real browser. Link-only crawlers miss elements that respond only to script."
    ],
    "refs": [
     "https://arxiv.org/abs/2609.02532"
@@ -648,7 +646,7 @@
      "/.env"
     ]
    },
-   "durationMs": 1639
+   "durationMs": 1634
   },
   {
    "id": "exposure.listing",
@@ -662,7 +660,7 @@
    "evidence": [],
    "actions": [],
    "refs": [],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "exposure.sourcemaps",
@@ -681,7 +679,7 @@
     "This is low risk on its own, but search the original source for secrets and internal URLs."
    ],
    "refs": [],
-   "durationMs": 128
+   "durationMs": 133
   },
   {
    "id": "exposure.securitytxt",
@@ -691,7 +689,7 @@
    "long": false,
    "status": "warn",
    "severity": "low",
-   "summary": "No security.txt. Someone who finds a vulnerability has no stated way to tell you.",
+   "summary": "No security.txt file. Researchers have no published contact for reporting a vulnerability.",
    "evidence": [],
    "actions": [
     "Create /.well-known/security.txt with at least: Contact: mailto:security@weak-shop.test and Expires: <a date within a year>.",
@@ -701,7 +699,7 @@
    "refs": [
     "https://securitytxt.org/"
    ],
-   "durationMs": 11
+   "durationMs": 18
   },
   {
    "id": "email.spf",
@@ -746,7 +744,7 @@
    "actions": [],
    "refs": [],
    "skippedFor": "dns",
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "email.mtasts",
@@ -850,7 +848,7 @@
    "evidence": [],
    "actions": [],
    "refs": [],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "exposure.cms",
@@ -933,7 +931,7 @@
     "pages": 2,
     "queued": 0
    },
-   "durationMs": 420
+   "durationMs": 421
   },
   {
    "id": "content.crawl",
@@ -962,7 +960,7 @@
     ],
     "newHosts": []
    },
-   "durationMs": 415
+   "durationMs": 413
   },
   {
    "id": "runtime.monitor",

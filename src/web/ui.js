@@ -2,7 +2,7 @@
 // Used by the web app and by the on-page panel. All DOM is built with
 // createElement and textContent, so it works under Trusted Types and a strict CSP.
 
-import { scan, downloadPdf, downloadJson, downloadCsv, downloadSarif, shareLink, reportFromLink, buildPrompt, compareReports, PROFILES, CATEGORIES } from '../index.js';
+import { scan, downloadPdf, downloadJson, downloadCsv, downloadSarif, shareLink, reportFromLink, buildPrompt, compareReports, PROFILES, CATEGORIES, DEFAULT_VIEWER } from '../index.js';
 import { normalizeTarget } from '../core/util.js';
 import { EXTERNAL_SERVICES } from '../core/checks/external.js';
 import { translator } from './i18n.js';
@@ -41,12 +41,12 @@ function tone(score) {
     return 'bad';
 }
 
-function ring(doc, score) {
+function ring(doc, score, tr) {
     const svg = doc.createElementNS(SVG, 'svg');
     svg.setAttribute('viewBox', '0 0 120 120');
     svg.setAttribute('class', 'ht-ring ht-tone-' + tone(score));
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', score === null ? 'No score' : 'Score ' + score + ' out of 100');
+    svg.setAttribute('aria-label', score === null ? tr('No score') : tr('Score {n} out of 100', { n: score }));
     const circle = (cls, dash) => {
         const c = doc.createElementNS(SVG, 'circle');
         c.setAttribute('cx', '60');
@@ -92,23 +92,42 @@ function findingView(doc, r, tr) {
         h(doc, 'div', { class: 'ht-finding-body' }, body));
 }
 
-/* Writes text to the clipboard and says so on the button. */
+/* Writes text to the clipboard and says so on the button for a moment. */
 function copyText(win, text, button, tr) {
-    const label = button.textContent;
+    // The real label is kept on the button, so a second click while "Copied" shows does not save "Copied" as the label.
+    if (!button.dataset.label) { button.dataset.label = button.textContent; }
     const say = (message) => {
         button.textContent = message;
-        win.setTimeout(() => { button.textContent = label; }, 2200);
+        win.clearTimeout(Number(button.dataset.timer));
+        button.dataset.timer = String(win.setTimeout(() => { button.textContent = button.dataset.label; }, 2200));
     };
     if (!win.navigator.clipboard) { say(tr('Copy was blocked by the browser')); return; }
     win.navigator.clipboard.writeText(text).then(() => say(tr('Copied')), () => say(tr('Copy was blocked by the browser')));
 }
 
+/* Prints the report on its own. It is moved to the end of <body> for the print, so the rest of the page takes no space. */
+function printReport(win, reportNode) {
+    const doc = win.document;
+    const home = reportNode.parentNode;
+    const host = h(doc, 'div', { class: 'ht-root ht-print-host' });
+    reportNode.querySelectorAll('details').forEach((d) => { d.open = true; });
+    doc.body.appendChild(host);
+    host.appendChild(reportNode);
+    doc.documentElement.classList.add('ht-printing');
+    win.addEventListener('afterprint', () => {
+        home.appendChild(reportNode);
+        host.remove();
+        doc.documentElement.classList.remove('ht-printing');
+    }, { once: true });
+    win.print();
+}
+
 function comparisonView(doc, diff, old, tr) {
     const item = (e) => h(doc, 'li', null, h(doc, 'span', { class: 'ht-pill ht-sev-' + e.severity }, tr(e.severity)), ' ', e.title);
-    const delta = diff.delta === null ? '' : (diff.delta > 0 ? '+' : '') + diff.delta;
+    const delta = diff.delta === null ? '?' : (diff.delta > 0 ? '+' : '') + diff.delta;
     return h(doc, 'div', { class: 'ht-compare' },
         h(doc, 'h3', null, tr('Changes since {date}', { date: String(diff.before.when).slice(0, 10) })),
-        h(doc, 'p', { class: 'ht-compare-score ht-tone-' + (diff.delta > 0 ? 'good' : (diff.delta < 0 ? 'bad' : 'none')) }, tr('Score {before} to {after} ({delta})', { before: diff.before.score === null ? '-' : diff.before.score, after: diff.after.score === null ? '-' : diff.after.score, delta: delta || '0' })),
+        h(doc, 'p', { class: 'ht-compare-score ht-tone-' + (diff.delta > 0 ? 'good' : (diff.delta < 0 ? 'bad' : 'none')) }, tr('Score {before} to {after} ({delta})', { before: diff.before.score === null ? '-' : diff.before.score, after: diff.after.score === null ? '-' : diff.after.score, delta })),
         diff.sameSite ? null : h(doc, 'p', { class: 'ht-note ht-note-bad' }, tr('The earlier report is for a different site ({host}).', { host: old.target.host })),
         diff.sameView ? null : h(doc, 'p', { class: 'ht-note' }, tr('One report is an outside view and the other an inside view, so only the checks that ran in both are compared.')),
         diff.introduced.length ? h(doc, 'div', null, h(doc, 'h5', null, tr('New ({n})', { n: diff.introduced.length })), h(doc, 'ul', { class: 'ht-compare-list' }, diff.introduced.map(item))) : null,
@@ -116,6 +135,71 @@ function comparisonView(doc, diff, old, tr) {
         h(doc, 'p', { class: 'ht-muted' }, tr('Still open: {n}. Compared {compared} checks.', { n: diff.stillOpen.length, compared: diff.compared }),
             diff.scripts.added.length + diff.scripts.changed.length + diff.scripts.removed.length ? ' ' + tr('Scripts: {added} added, {changed} changed, {removed} removed.', { added: diff.scripts.added.length, changed: diff.scripts.changed.length, removed: diff.scripts.removed.length }) : ''),
         diff.scripts.added.concat(diff.scripts.changed).length ? h(doc, 'ul', { class: 'ht-evidence' }, diff.scripts.added.map((s) => h(doc, 'li', null, '+ ' + s)).concat(diff.scripts.changed.map((s) => h(doc, 'li', null, '~ ' + s)))) : null);
+}
+
+/* The lines above the buttons: what kind of report this is and what limits it has. */
+function reportNotes(doc, report, tr, { embed, banner }) {
+    const s = report.score;
+    const bad = (text) => h(doc, 'p', { class: 'ht-note ht-note-bad' }, text);
+    const notes = [];
+    if (banner) { notes.push(bad(tr(banner))); }
+    if (report.shared) { notes.push(bad(tr('This report was opened from a link. It was not produced by a scan in this browser, and the link could have been edited.'))); }
+    if (s.capped) { notes.push(bad(tr(s.capReason))); }
+    if (report.cancelled) { notes.push(bad(tr('The scan was cancelled, so this report is partial.'))); }
+    if (report.mode === 'remote') {
+        notes.push(h(doc, 'p', { class: 'ht-note' },
+            tr('This is the outside view: DNS, email, certificates and public services. A browser cannot read another site\'s headers, scripts or cookies. '),
+            embed ? null : h(doc, 'a', { href: '#inside' }, tr('Scan from inside the site')), embed ? null : tr(' to check the rest.')));
+    }
+    if (tr.translated) { notes.push(h(doc, 'p', { class: 'ht-muted' }, tr('Findings and fix steps are in English.'))); }
+    return notes;
+}
+
+/* The buttons under the score: downloads, print, share and compare. Returns the nodes to place there. */
+function reportActions(doc, report, tr, { embed, onAgain, getReportNode }) {
+    const win = doc.defaultView;
+    const compareSlot = h(doc, 'div', null);
+    const message = h(doc, 'p', { class: 'ht-muted ht-message', 'aria-live': 'polite' }, '');
+    const picker = h(doc, 'input', { type: 'file', accept: '.json,application/json', class: 'ht-file', 'aria-label': tr('Compare with an earlier report'), onchange: () => {
+        const file = picker.files && picker.files[0];
+        if (!file) { return; }
+        file.text().then((text) => {
+            const old = JSON.parse(text);
+            const usable = old && Array.isArray(old.results) && old.target && typeof old.target.host === 'string' && old.score && 'score' in old.score && typeof old.finishedAt === 'string';
+            if (!usable) { throw new Error('not a report'); }
+            compareSlot.textContent = '';
+            compareSlot.appendChild(comparisonView(doc, compareReports(old, report), old, tr));
+            message.textContent = '';
+        }).catch(() => { message.textContent = tr('That file is not a Hotaru JSON report.'); });
+        picker.value = '';
+    } });
+    const small = (label, onclick) => h(doc, 'button', { class: 'ht-btn ht-btn-small', type: 'button', onclick }, tr(label));
+    const share = (e) => {
+        const button = e.currentTarget;
+        // A link has to open somewhere that can show a report. In the panel that is the Hotaru site, not the page being scanned.
+        const base = (win.Hotaru && win.Hotaru.shareBase) || (embed ? DEFAULT_VIEWER : win.location.href);
+        shareLink(report, base).then((link) => {
+            copyText(win, link, button, tr);
+            message.textContent = tr('The link holds the whole report, including host names and paths. Send it only to people who may see them.');
+        }, (err) => { message.textContent = tr(err.message); });
+    };
+    return [
+        h(doc, 'div', { class: 'ht-buttons' },
+            h(doc, 'button', { class: 'ht-btn ht-btn-primary', type: 'button', onclick: () => downloadPdf(report, win) }, tr('Download PDF report')),
+            // Not offered for a report that came in a link: its text could have been written by anyone.
+            report.shared ? null : h(doc, 'button', { class: 'ht-btn', type: 'button', 'data-action': 'prompt', onclick: (e) => copyText(win, buildPrompt(report), e.currentTarget, tr) }, tr('Copy fix prompt for an AI assistant')),
+            onAgain ? h(doc, 'button', { class: 'ht-btn', type: 'button', onclick: onAgain }, tr('New scan')) : null),
+        h(doc, 'div', { class: 'ht-buttons ht-buttons-small' },
+            small('JSON', () => downloadJson(report, win)),
+            small('CSV', () => downloadCsv(report, win)),
+            small('SARIF', () => downloadSarif(report, win)),
+            // The panel lives in a shadow root on someone else's page, where a print stylesheet cannot hide that page.
+            embed ? null : small('Print', () => printReport(win, getReportNode())),
+            h(doc, 'button', { class: 'ht-btn ht-btn-small', type: 'button', 'data-action': 'share', onclick: share }, tr('Copy share link')),
+            h(doc, 'label', { class: 'ht-btn ht-btn-small ht-file-label' }, tr('Compare with an earlier report'), picker)),
+        message,
+        compareSlot
+    ];
 }
 
 /*
@@ -131,73 +215,18 @@ export function renderReport(doc, report, { onAgain, embed, lang, banner } = {})
     const byId = new Map(report.results.map((r) => [r.id, r]));
     const top = report.priorities.slice(0, 6).map((id) => byId.get(id));
     const order = ['fail', 'warn', 'error', 'pass', 'info', 'skip'];
-    const win = doc.defaultView;
-
-    const notes = [];
-    if (banner) { notes.push(h(doc, 'p', { class: 'ht-note ht-note-bad' }, tr(banner))); }
-    if (report.shared) { notes.push(h(doc, 'p', { class: 'ht-note ht-note-bad' }, tr('This report was opened from a link. It was not produced by a scan in this browser, and the link could have been edited.'))); }
-    if (s.capped) { notes.push(h(doc, 'p', { class: 'ht-note ht-note-bad' }, s.capReason)); }
-    if (report.cancelled) { notes.push(h(doc, 'p', { class: 'ht-note ht-note-bad' }, tr('The scan was cancelled, so this report is partial.'))); }
-    if (report.mode === 'remote') {
-        notes.push(h(doc, 'p', { class: 'ht-note' },
-            tr('This is the outside view: DNS, email, certificates and public services. A browser cannot read another site\'s headers, scripts or cookies. '),
-            embed ? null : h(doc, 'a', { href: '#inside' }, tr('Scan from inside the site')), embed ? null : tr(' to check the rest.')));
-    }
-    if (tr.translated) { notes.push(h(doc, 'p', { class: 'ht-muted' }, tr('Findings and fix steps are in English.'))); }
-
-    const compareSlot = h(doc, 'div', null);
-    const message = h(doc, 'p', { class: 'ht-muted ht-message', 'aria-live': 'polite' }, '');
-    const picker = h(doc, 'input', { type: 'file', accept: '.json,application/json', class: 'ht-file', 'aria-label': tr('Compare with an earlier report'), onchange: () => {
-        const file = picker.files && picker.files[0];
-        if (!file) { return; }
-        file.text().then((text) => {
-            const old = JSON.parse(text);
-            if (!old || !Array.isArray(old.results) || !old.target || !old.score) { throw new Error('shape'); }
-            compareSlot.textContent = '';
-            compareSlot.appendChild(comparisonView(doc, compareReports(old, report), old, tr));
-            message.textContent = '';
-        }).catch(() => { message.textContent = tr('That file is not a Hotaru JSON report.'); });
-        picker.value = '';
-    } });
-    const small = (label, onclick) => h(doc, 'button', { class: 'ht-btn ht-btn-small', type: 'button', onclick }, tr(label));
 
     const root = h(doc, 'div', { class: 'ht-report' },
         h(doc, 'div', { class: 'ht-score' },
-            ring(doc, s.score),
+            ring(doc, s.score, tr),
             h(doc, 'div', { class: 'ht-score-text' },
                 h(doc, 'p', { class: 'ht-grade ht-tone-' + tone(s.score) }, tr('Grade {grade}', { grade: s.grade }), s.partial ? h(doc, 'span', { class: 'ht-partial' }, tr('partial: {n}% of checks', { n: s.coverage })) : null),
                 h(doc, 'p', { class: 'ht-target' }, report.target.host),
                 h(doc, 'p', { class: 'ht-counts' },
                     ['critical', 'high', 'medium', 'low'].map((sev) => h(doc, 'span', { class: 'ht-count' + (s.counts[sev] ? ' ht-sev-' + sev : '') }, s.counts[sev] + ' ' + tr(sev)))),
                 h(doc, 'p', { class: 'ht-muted' }, tr('{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.', { counted: s.counted, coverage: s.coverage, requests: report.requests, seconds: Math.max(1, Math.round(report.durationMs / 1000)) })))),
-        notes,
-        h(doc, 'div', { class: 'ht-buttons' },
-            h(doc, 'button', { class: 'ht-btn ht-btn-primary', type: 'button', onclick: () => downloadPdf(report, win) }, tr('Download PDF report')),
-            // Not offered for a report that came in a link: its text could have been written by anyone.
-            report.shared ? null : h(doc, 'button', { class: 'ht-btn', type: 'button', 'data-action': 'prompt', onclick: (e) => copyText(win, buildPrompt(report), e.currentTarget, tr) }, tr('Copy fix prompt for an AI assistant')),
-            onAgain ? h(doc, 'button', { class: 'ht-btn', type: 'button', onclick: onAgain }, tr('New scan')) : null),
-        h(doc, 'div', { class: 'ht-buttons ht-buttons-small' },
-            small('JSON', () => downloadJson(report, win)),
-            small('CSV', () => downloadCsv(report, win)),
-            small('SARIF', () => downloadSarif(report, win)),
-            embed ? null : small('Print', () => {
-                root.querySelectorAll('details').forEach((d) => { d.open = true; });
-                doc.documentElement.classList.add('ht-printing');
-                win.addEventListener('afterprint', () => doc.documentElement.classList.remove('ht-printing'), { once: true });
-                win.print();
-            }),
-            h(doc, 'button', { class: 'ht-btn ht-btn-small', type: 'button', 'data-action': 'share', onclick: (e) => {
-                const button = e.currentTarget;
-                // In the panel the link opens the Hotaru site when it is known, otherwise this page.
-                const base = (win.Hotaru && win.Hotaru.shareBase) || win.location.href;
-                shareLink(report, base).then((link) => {
-                    copyText(win, link, button, tr);
-                    message.textContent = tr('The link holds the whole report, including host names and paths. Send it only to people who may see them.');
-                }, (err) => { message.textContent = err.message; });
-            } }, tr('Copy share link')),
-            h(doc, 'label', { class: 'ht-btn ht-btn-small ht-file-label' }, tr('Compare with an earlier report'), picker)),
-        message,
-        compareSlot,
+        reportNotes(doc, report, tr, { embed, banner }),
+        reportActions(doc, report, tr, { embed, onAgain, getReportNode: () => root }),
         h(doc, 'h3', null, tr('What to fix first')),
         top.length
             ? h(doc, 'ol', { class: 'ht-top' }, top.map((r) => h(doc, 'li', null,
@@ -260,7 +289,7 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
             try {
                 normalizeTarget(options.target);
             } catch (err) {
-                error.textContent = err.message;
+                error.textContent = tr(err.message);
                 target.focus();
                 return;
             }
@@ -328,7 +357,8 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
 
     form();
     if (fromLink && /^#r=/.test(win.location.hash)) {
-        reportFromLink(win.location.hash).then((report) => { if (report) { showReport(report); } });
+        const damaged = () => form(tr('This share link is damaged or cut short, so the report could not be opened.'));
+        reportFromLink(win.location.hash).then((report) => (report ? showReport(report) : damaged()), damaged);
     }
     return { stop: () => controller && controller.abort(), showReport };
 }

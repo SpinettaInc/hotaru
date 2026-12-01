@@ -69,6 +69,7 @@ export async function encodeShare(report) {
     throw new Error('This report is too large for a link. Send the JSON or PDF file.');
 }
 
+const count = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.min(Math.round(Number(v)), 1e9) : 0);
 const str = (v, max = 2000) => (typeof v === 'string' ? v.slice(0, max) : '');
 const list = (v, max, each) => (Array.isArray(v) ? v.slice(0, max).map((x) => str(x, each)).filter(Boolean) : []);
 
@@ -100,7 +101,8 @@ export async function decodeShare(fragment, checks, finalize) {
         const check = Array.isArray(row) ? known.get(row[0]) : null;
         const status = STATUSES[row && row[1]];
         const severity = SEVERITIES[row && row[2]];
-        if (!check || !status || !severity) { continue; }
+        // One row per check: repeated rows would inflate the count of checks that ran.
+        if (!check || !status || !severity || results.some((r) => r.id === check.id)) { continue; }
         results.push({
             id: check.id, category: check.category, title: check.title, weight: check.weight === undefined ? 1 : check.weight, long: Boolean(check.long),
             status, severity, summary: str(row[3]), evidence: list(row[4], 12, 300), actions: list(row[5], 10, 600),
@@ -117,7 +119,7 @@ export async function decodeShare(fragment, checks, finalize) {
         profile: ['quick', 'standard', 'deep'].includes(data.p) ? data.p : 'standard',
         authorized: data.a === 1, capabilities: list(data.c, 10, 20), cancelled: data.x === 1,
         startedAt: date(data.s), finishedAt: date(data.f),
-        durationMs: Number(data.d) > 0 ? Number(data.d) : 0, requests: Number(data.q) > 0 ? Math.round(Number(data.q)) : 0,
+        durationMs: count(data.d), requests: count(data.q),
         results, shared: true
     });
 }

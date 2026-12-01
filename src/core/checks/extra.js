@@ -30,22 +30,30 @@ async function registration(ctx) {
     }
     const event = (name) => ((data.events || []).find((e) => e.eventAction === name) || {}).eventDate;
     const expires = event('expiration');
+    // Registries write the same status as "client transfer prohibited" or "clientTransferProhibited".
     const status = (data.status || []).map((s) => String(s).toLowerCase());
+    const locked = status.some((s) => /transferprohibited/.test(s.replace(/[\s_-]/g, '')));
     const evidence = ['Status: ' + (status.join(', ') || 'none listed')];
     const issues = [];
+    let until = '';
     if (expires && !Number.isNaN(new Date(expires).getTime())) {
         const days = Math.floor((new Date(expires).getTime() - Date.now()) / 86400000);
-        evidence.unshift('Registration expires ' + String(expires).slice(0, 10) + ' (' + days + ' days)');
-        if (days < 7) {
+        until = String(expires).slice(0, 10);
+        evidence.unshift(days < 0 ? 'Registration expired on ' + until : 'Registration expires ' + until + ' (' + plural(days, 'day') + ')');
+        if (days < 0) {
+            issues.push({ severity: 'high', text: 'The domain registration expired on ' + until + '. The site and its email stop working, and after a grace period anyone can register the name.', action: 'Renew the domain today and turn on automatic renewal.' });
+        } else if (days < 7) {
             issues.push({ severity: 'high', text: 'The domain registration expires in ' + plural(days, 'day') + '. An expired domain takes the site and its email offline, and anyone can then register it.', action: 'Renew the domain today and turn on automatic renewal.' });
         } else if (days < 30) {
             issues.push({ severity: 'medium', text: 'The domain registration expires in ' + days + ' days.', action: 'Renew the domain and turn on automatic renewal, with a payment card that will still be valid.' });
         }
     }
-    if (status.length && !status.some((s) => /transfer prohibited/.test(s))) {
+    if (status.length && !locked) {
         issues.push({ severity: 'low', text: 'The domain has no transfer lock, so a stolen registrar login is enough to move it to another registrar.', action: 'Turn on the transfer lock (registrar lock) at your registrar, and use two-factor sign-in on that account.' });
     }
-    return fromIssues(issues, 'The domain registration is current' + (expires ? ' until ' + String(expires).slice(0, 10) : '') + ' and locked against transfer.', { evidence, data: { expires: expires || null, status } });
+    if (!issues.length && !until && !status.length) { return info('The registry record for ' + apex + ' lists neither an expiry date nor a status.'); }
+    const ok = 'The domain registration is current' + (until ? ' until ' + until : '') + (locked ? ' and locked against transfer.' : '. The registry lists no status, so the transfer lock could not be confirmed.');
+    return fromIssues(issues, ok, { evidence, data: { expires: expires || null, status } });
 }
 
 async function bimiDane(ctx) {
@@ -55,20 +63,23 @@ async function bimiDane(ctx) {
         ctx.net.doh('_443._tcp.' + ctx.target.host, 'TLSA').then((r) => r.answers.filter((a) => a.type === 52)).catch(() => [])
     ]);
     const hasBimi = bimi.some((t) => /^v=BIMI1/i.test(t));
-    return info((hasBimi ? 'BIMI is published, so mail clients that support it show your logo next to authenticated mail.' : 'No BIMI record.') + ' ' + (tlsa.length ? 'DANE (TLSA) records pin the certificate for ' + ctx.target.host + '.' : 'No DANE (TLSA) record for the website.'), {
-        evidence: bimi.filter((t) => /^v=BIMI1/i.test(t)).map((t) => 'default._bimi.' + apex + ' TXT ' + truncate(t, 120)),
+    return info((hasBimi ? 'BIMI is published, so mail clients that support it show your logo next to authenticated mail.' : 'No BIMI record.') + ' ' + (tlsa.length ? plural(tlsa.length, 'DANE (TLSA) record is', 'DANE (TLSA) records are') + ' published for ' + ctx.target.host + '. They only protect visitors when the zone is signed with DNSSEC.' : 'No DANE (TLSA) record for the website.'), {
+        evidence: bimi.filter((t) => /^v=BIMI1/i.test(t)).map((t) => 'default._bimi.' + apex + ' TXT ' + truncate(t, 120)).concat(tlsa.slice(0, 4).map((r) => '_443._tcp.' + ctx.target.host + ' TLSA ' + truncate(r.data, 80))),
         actions: hasBimi ? [] : ['Optional. BIMI needs DMARC at p=quarantine or p=reject first. It then shows your logo in Gmail, Apple Mail and Yahoo.']
     });
 }
 
-async function probe(ctx, path, max = 2048) {
+/* Requests one path and returns the start of its body when the status is one the caller expects. */
+async function probe(ctx, path, { max = 2048, statuses = [200] } = {}) {
+    let text = '';
     try {
         const res = await ctx.net.peek(ctx.target.origin + path, max, { credentials: 'omit', cache: 'no-store' });
-        await sleep(ctx.options.probeDelay, ctx.signal);
-        return res.status === 200 && !res.redirected ? res.text : '';
+        text = statuses.includes(res.status) && !res.redirected ? res.text : '';
     } catch (e) {
-        return '';
+        if (ctx.signal && ctx.signal.aborted) { throw e; }
     }
+    await sleep(ctx.options.probeDelay, ctx.signal);
+    return text;
 }
 
 async function cms(ctx) {
@@ -82,15 +93,17 @@ async function cms(ctx) {
     }
     const active = ctx.caps.has('active');
     if (active && kind === 'wordpress') {
-        const users = await probe(ctx, '/wp-json/wp/v2/users', 4096);
+        const users = await probe(ctx, '/wp-json/wp/v2/users', { max: 4096 });
         if (/^\s*\[\s*\{/.test(users) && /"slug"\s*:/.test(users)) {
             const count = (users.match(/"slug"\s*:/g) || []).length;
             issues.push({ severity: 'medium', text: 'The WordPress REST API lists user accounts to anyone (at least ' + count + '). Login names are half of what a password-guessing attack needs.', action: 'Block /wp-json/wp/v2/users for visitors who are not logged in, with a security plugin or a rest_endpoints filter.' });
         }
-        if (/XML-RPC server accepts POST requests only/i.test(await probe(ctx, '/xmlrpc.php'))) {
+        // WordPress answers a GET with 405 and this sentence. Some hosts turn that into a 200.
+        if (/XML-RPC server accepts POST requests only/i.test(await probe(ctx, '/xmlrpc.php', { statuses: [405, 200] }))) {
             issues.push({ severity: 'low', text: 'xmlrpc.php is enabled. It allows many password guesses in one request and is rarely needed.', action: 'Disable XML-RPC unless you use the mobile app or Jetpack, or block /xmlrpc.php at the web server.' });
         }
-        if (/WordPress/i.test(await probe(ctx, '/readme.html'))) {
+        // The title of the real file, so a catch-all page that merely mentions WordPress does not match.
+        if (/<title>\s*WordPress\s*(&#8250;|&rsaquo;|\u203a)\s*ReadMe/i.test(await probe(ctx, '/readme.html'))) {
             issues.push({ severity: 'low', text: '/readme.html from the WordPress package is public.', action: 'Delete readme.html and license.txt from the web root, or block them.' });
         }
     }
@@ -102,7 +115,7 @@ async function cms(ctx) {
             }
         }
     }
-    const note = active ? [] : ['Platform-specific paths were not requested. Tick the permission box and run a standard scan to check them.'];
+    const note = active || kind === 'shopify' ? [] : ['Platform-specific paths were not requested. Tick the permission box and run a standard scan to check them.'];
     return fromIssues(issues, name + ' was recognised and no platform-specific exposure was found.', { evidence: note, data: { cms: kind, generator, probed: active } });
 }
 
@@ -136,7 +149,7 @@ async function consent(ctx) {
     }
     return warn('low', plural(found.length, 'tracker loads', 'trackers load') + ' and no consent tool was recognised. Visitors in the EU and the UK must be asked first.', {
         evidence,
-        actions: ['Find out whether you have visitors in the EU or UK. If so, add a consent tool and make the tags wait for it.', 'Remove trackers nobody uses any more. Each one can read everything on the page.'],
+        actions: ['If you have visitors in the EU or UK, add a consent tool and make the tags wait for it.', 'Remove trackers nobody uses any more. Each one can read everything on the page.'],
         refs
     });
 }

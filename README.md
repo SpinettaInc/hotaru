@@ -2,7 +2,7 @@
 
 ![Hotaru logo: a firefly's light with two rings around it](src/web/logo.svg)
 
-A website security scanner that runs in the visitor's browser. It scores a site, lists what to fix first with step-by-step actions, and writes a PDF report. There is no scanning server: the web app is static files, and every request leaves from the browser of the person running the scan.
+A website security scanner that runs in your browser. It scores a site, lists what to fix first with the steps to fix it, and builds a PDF report on your device. There is no scanning server: the app is static files, and every request comes from your browser.
 
 Hotaru (蛍) is Japanese for firefly.
 
@@ -17,7 +17,7 @@ Hotaru.downloadPdf(report);                             // built in the browser
 
 ## Why the scan runs in the browser
 
-A hosted scanner pays for every scan with its own CPU, bandwidth and IP reputation. Hotaru moves all of that to the person who wants the result. The server hands out one JavaScript file (a little over 200 KB, or about 145 KB minified) and takes no part in the scan, so a deep scan that crawls 200 pages for fifteen minutes costs the host nothing.
+A hosted scanner pays for every scan with its own CPU, bandwidth and IP reputation. Hotaru moves all of that to the person who wants the result. The server hands out one JavaScript file (about 275 KB, or 190 KB as `hotaru.min.js`) and takes no part in the scan, so a deep scan that crawls 200 pages for fifteen minutes costs the host nothing.
 
 The price is the browser's same-origin policy. A page can read response headers, cookies and script sources only for its own site. Hotaru therefore has two views:
 
@@ -30,7 +30,7 @@ Three ways to get the inside view, all offered on the app page:
 
 1. **Bookmarklet.** Drag it to the bookmarks bar, open your site, click it. A panel slides in.
 2. **Console.** Copy the scanner code from the app and paste it into DevTools. Works under any Content-Security-Policy.
-3. **Script tag.** `<script src=".../hotaru.js" integrity="sha384-..." crossorigin="anonymous" data-hotaru="open"></script>` on a staging page, or self-host the file.
+3. **Script tag.** `<script src=".../hotaru.js" integrity="sha384-..." crossorigin="anonymous" data-hotaru="open"></script>` on a staging page. The hash changes with every release of the file at that address, so host your own copy if the tag stays in place.
 
 ## What it checks
 
@@ -65,7 +65,7 @@ The report view has these, all built in the browser:
 |---|---|
 | Download PDF report | The report as a PDF. [Example](docs/example-report.pdf) |
 | Copy fix prompt for an AI assistant | The top findings as a prompt for an assistant that has your code open. Evidence from the site is fenced and labelled as data |
-| JSON, CSV, SARIF | The full report, a spreadsheet of checks and scripts, and SARIF 2.1.0 for GitHub code scanning or DefectDojo |
+| JSON, CSV, SARIF | The full report ([fields](docs/report-schema.md)), a spreadsheet of checks and scripts, and SARIF 2.1.0 for DefectDojo and similar dashboards |
 | Print | The report alone, dark on white, every finding open. Use it for an accessible PDF or for text the built-in PDF cannot draw |
 | Copy share link | The whole report packed into the part of a link after `#`, which browsers never send to a server. Up to about 24 KB, and evidence is trimmed to fit |
 | Compare with an earlier report | Load a JSON export from before: score change, what was fixed, what is new, which scripts changed |
@@ -83,16 +83,19 @@ node scripts/ci-scan.mjs https://staging.example.com \
 The command opens the address in headless Chrome, runs the scan inside the page and exits with 1 when the score or the findings are worse than you allow. As a GitHub Action:
 
 ```yaml
-- uses: SpinettaInc/hotaru@main
+- uses: SpinettaInc/hotaru@main    # pin a release tag or a commit once you rely on it
   with:
     url: https://staging.example.com
     authorized: 'true'
     fail-on: high
-- uses: github/codeql-action/upload-sarif@v3
+- uses: actions/upload-artifact@v4
   if: always()
   with:
-    sarif_file: hotaru-report/report.sarif
+    name: hotaru-report
+    path: hotaru-report/
 ```
+
+The folder holds `report.json`, `report.sarif`, `report.csv` and `report.pdf`. The SARIF file is for DefectDojo and similar dashboards. GitHub code scanning only accepts findings that point at files in the repository, and these point at a web address, so do not send it there.
 
 Public-service lookups are off by default in CI, because runners share addresses and hit the rate limits.
 
@@ -102,7 +105,7 @@ Two things to know. The scan runs inside the page it is scanning, so a page that
 
 `extension/` is a Manifest V3 extension for Chrome and Edge. Load it with "Load unpacked" on `chrome://extensions`. A click on its button opens the Hotaru panel on the current tab. It works where a Content-Security-Policy blocks the bookmarklet, and it reads the flags of every cookie, including HttpOnly ones that page scripts cannot see. It asks for the active tab only, and passes cookie names and flags to the scan, never values.
 
-It has been syntax-checked and unit-tested, but not yet loaded into a browser by its author or submitted to a store.
+It has unit tests, but nobody has loaded it into a browser yet. [extension/README.md](extension/README.md) has the checklist to work through first.
 
 ## Score
 
@@ -119,7 +122,7 @@ Grades: A+ from 95, A from 85, B from 70, C from 55, D from 40, F below. The cod
 
 - **To the Hotaru site:** nothing about your scan. The page only asks it for its own files, for example the scanner code when you press "Copy the scanner code".
 - **To the scanned site:** GET requests for its pages, scripts, `sitemap.xml` and `security.txt`. From outside, the permission box adds one request that carries your cookies for that site, to test whether it lets other origins read logged-in responses. With `authorized: true` (the permission box) and Hotaru running on the site, also the fixed list of paths in `src/core/checks/exposure.js`, up to six of the site's own asset folders and its own source maps, three at a time with a pause between. The quick profile never probes. Responses are matched against a signature and discarded. Hotaru does not submit forms, log in, or send attack payloads, and the crawler sends no cookies unless you pass `crawlAsUser: true`, and skips links that look like they change state (logout, delete, add to cart).
-- **To public services:** DNS questions to Cloudflare or Google over HTTPS. With lookups allowed, the domain name to Mozilla HTTP Observatory and Cert Spotter, and a download of the retire.js list from GitHub. Pass `external: false` to skip these.
+- **To public services:** DNS questions to Cloudflare or Google over HTTPS. With lookups allowed, the domain name goes to Mozilla HTTP Observatory, Cert Spotter and RDAP (rdap.org and the domain's registry), and the retire.js list is downloaded from GitHub. Pass `external: false` to skip these.
 - **About visitors:** nothing. Form values and cookie values are never read. Storage values are matched against token patterns in memory and only the key name and the kind of token are kept. The page address is reported without its query string. Keys found in source are masked in the report.
 
 "Client-side scanning" also names proposals to scan people's private messages on their devices. Hotaru is unrelated: it examines a website's configuration and code.
@@ -129,7 +132,7 @@ Grades: A+ from 95, A from 85, B from 70, C from 55, D from 40, F below. The cod
 - Automated checks of configuration and of what a browser can see. No server-side testing, so no SQL injection, access control or business-logic findings.
 - Script findings are pattern matches taken from published cases. They are leads for a person to read, and the report says which pattern fired.
 - Malicious scripts are often gated by device, hour, referrer or cooldown, so one clean scan does not clear a site.
-- HttpOnly cookies, the TLS configuration and other origins' headers are invisible to page script.
+- The TLS configuration and other origins' headers are invisible to page script. So are HttpOnly cookies, unless you scan through the browser extension.
 - "First-party" is decided with a short public-suffix heuristic, not the full list.
 - The interface has Japanese labels (it follows the page's `lang`). Findings and fix steps are English only.
 - Only scan sites you own or have permission to test.
@@ -145,7 +148,8 @@ const report = await Hotaru.scan({
     signal: controller.signal,  // AbortSignal to stop
     onEvent: (e) => {},         // collect | start | check-start | check-progress | check-end | done
     only: ['email.spf'],        // run a subset by id
-    limits: { maxPages: 50, monitorSeconds: 120 }
+    limits: { maxPages: 50, monitorSeconds: 120 },
+    crawlAsUser: false          // true crawls with your cookies. Leave off unless you know every link is safe to open
 });
 
 report.score        // { score, grade, partial, coverage, capped, counts, categories }
@@ -161,12 +165,19 @@ Hotaru.buildPrompt(report);     // prompt for an AI assistant
 Hotaru.compareReports(before, after);
 await Hotaru.shareLink(report, 'https://your-host/');   // link with the report after #
 await Hotaru.reportFromLink(location.hash);             // report or null
+Hotaru.downloadCsv(report);
+Hotaru.downloadSarif(report);
 Hotaru.open();                  // the on-page panel
+Hotaru.createScannerUi(element, { askTarget: true });   // the form, progress and report, in your page
+Hotaru.renderReport(document, report);                  // the report view alone, returns an element
+Hotaru.shareBase = 'https://your-host/';                // where share links from the panel open
 ```
 
-A check is a plain object (`{ id, category, title, weight, needs, run }`) and `run(ctx)` returns a result built with the helpers in `src/core/result.js`. Add one to a file under `src/core/checks/` and it appears in the scan, the score and the report.
+A check is a plain object (`{ id, category, title, weight, needs, run }`), and `run(ctx)` returns a result built with the helpers in `src/core/result.js`. [CONTRIBUTING.md](CONTRIBUTING.md) walks through adding one.
 
 ## Development
+
+Node 20 or later runs the unit tests. The browser check and the CI scan command need Node 22 and Chrome.
 
 ```sh
 npm install
@@ -179,13 +190,14 @@ npm run serve          # http://localhost:4174
 
 There are no runtime dependencies. The PDF writer (`src/core/report/pdf.js`) is about 300 lines and embeds no fonts. Latin text uses the fonts built into every PDF reader. Japanese, Greek and Cyrillic use a standard Japanese font that the reader supplies, so those need CJK fonts on the reading device. Preview has them, Chrome and Firefox use the system's, and Acrobat may ask for its Asian font pack. Half-width katakana is widened. Korean, Arabic, emoji and other scripts print as `?`.
 
-`public/` is the deployable site. `public/_headers` sets a strict Content-Security-Policy for hosts that read that file (Cloudflare Pages, Netlify). Hotaru scans itself at 100.
+`public/` is a small app page with the scanner, for anyone who wants to host their own copy. `public/_headers` sets a strict Content-Security-Policy for hosts that read that file (Cloudflare, Netlify). The product site at hotaru.spinetta.tech is a separate repository, [hotaru-website](https://github.com/SpinettaInc/hotaru-website), which copies the scanner from here.
 
 ```text
 src/core/          engine, scoring, checks, PDF. No DOM, runs in Node for tests.
 src/web/           page collector, runtime monitor, UI and its Japanese labels, on-page panel, web app
 extension/         browser extension
-scripts/           build, the browser check and the CI scan command
+scripts/           build, the browser check, the CI scan command and the Chrome driver they share (cdp.mjs)
+docs/              the report fields, and an example report as PDF and JSON
 action.yml         GitHub Action
 test/              unit tests and a deliberately weak fixture site
 ```
@@ -197,6 +209,10 @@ test/              unit tests and a deliberately weak fixture site
 - c/side, [What is client-side security](https://cside.com/blog/what-is-client-side-security) and Report URI's client-side security features: script inventory, payload hashing, drift between scans, PCI DSS 6.4.3 and 11.6.1.
 - Proton, [Why client-side scanning isn't the answer](https://proton.me/blog/why-client-side-scanning-isnt-the-answer): the other meaning of the term, and the reason Hotaru reads nothing about visitors.
 - [Mozilla HTTP Observatory](https://developer.mozilla.org/en-US/observatory), [Google CSP Evaluator](https://csp-evaluator.withgoogle.com/) and [retire.js](https://retirejs.github.io/retire.js/): header scoring, CSP rules and the vulnerable-library database.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
 
 ## License
 

@@ -94,6 +94,9 @@ export function downloadCsv(report, win = window) {
     download(win, '\ufeff' + buildCsv(report), reportFileName(report, 'csv'), 'text/csv');
 }
 
+// Where share links made in the on-page panel open. Set Hotaru.shareBase to use your own copy of the app.
+export const DEFAULT_VIEWER = 'https://hotaru.spinetta.tech/';
+
 /* A link that carries the report in its fragment. Nothing is uploaded. */
 export async function shareLink(report, baseUrl) {
     return String(baseUrl).split('#')[0] + '#' + await encodeShare(report);

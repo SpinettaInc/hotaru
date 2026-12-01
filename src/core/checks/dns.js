@@ -90,7 +90,7 @@ async function nameservers(ctx) {
     const providers = unique(ns.map(siteOf));
     const evidence = ns.map((n) => 'NS ' + n);
     if (ns.length < 2) {
-        return warn('medium', 'Only one name server answers for ' + apex + '. If it goes down the whole domain does.', {
+        return warn('medium', 'Only one name server answers for ' + apex + '. If it fails, the whole domain goes offline.', {
             evidence,
             actions: ['Add at least a second name server, ideally on a different network.']
         });

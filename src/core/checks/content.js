@@ -14,26 +14,30 @@ async function cookies(ctx) {
     const all = ctx.page.cookies || [];
     // A page script only sees cookies without HttpOnly. The browser extension sees every cookie and its flags.
     const complete = Boolean(ctx.page.cookiesComplete);
-    const list = all.filter((c) => c.httpOnly !== true);
-    const session = list.filter((c) => SESSION_NAME.test(c.name) && !NOT_SESSION.test(c.name));
+    const readable = all.filter((c) => c.httpOnly !== true);
+    const isSession = (c) => SESSION_NAME.test(c.name) && !NOT_SESSION.test(c.name);
     const issues = [];
-    for (const c of session) {
+    for (const c of readable.filter(isSession)) {
         issues.push({ severity: 'medium', text: 'Cookie "' + c.name + '" looks like a session or login cookie and is readable by JavaScript (no HttpOnly flag).', action: 'Set session cookies with the HttpOnly flag so that injected script cannot steal them.' });
     }
+    // Secure and SameSite matter for every cookie, including the HttpOnly ones only the extension can see.
     if (ctx.page.protocol === 'https:') {
-        for (const c of list.filter((x) => x.secure === false)) {
-            issues.push({ severity: SESSION_NAME.test(c.name) && !NOT_SESSION.test(c.name) ? 'medium' : 'low', text: 'Cookie "' + c.name + '" is sent without the Secure flag.', action: 'Add the Secure flag to every cookie.' });
+        for (const c of all.filter((x) => x.secure === false)) {
+            issues.push({ severity: isSession(c) ? 'medium' : 'low', text: 'Cookie "' + c.name + '" is sent without the Secure flag.', action: 'Add the Secure flag to every cookie.' });
         }
     }
-    for (const c of list.filter((x) => x.sameSite === 'none' && SESSION_NAME.test(x.name) && !NOT_SESSION.test(x.name))) {
+    for (const c of all.filter((x) => x.sameSite === 'none' && isSession(x))) {
         issues.push({ severity: 'low', text: 'Cookie "' + c.name + '" uses SameSite=None, so it is sent on requests started by other sites.', action: 'Use SameSite=Lax or Strict unless the cookie must work inside another site.' });
     }
-    const note = complete ? 'All ' + all.length + ' cookies and their flags were read through the browser extension, ' + (all.length - list.length) + ' of them HttpOnly.' : 'Cookies with the HttpOnly flag are invisible to scripts, which is the point, so they are not listed here.';
+    const note = complete
+        ? 'All ' + plural(all.length, 'cookie') + ' and their flags were read through the browser extension, ' + (all.length - readable.length) + ' of them HttpOnly.'
+        : 'HttpOnly cookies are hidden from page scripts and are not listed here.';
     if (!issues.length) {
-        return pass(list.length ? plural(list.length, 'cookie is', 'cookies are') + ' readable by scripts and none looks like a session cookie.' : 'No cookies are readable by scripts on this page.', { evidence: [note] });
+        const seen = complete ? plural(all.length, 'cookie') + ' checked' : plural(readable.length, 'script-readable cookie') + ' checked';
+        return pass(all.length ? seen + '. No session cookie is readable by scripts and no flag is missing.' : 'No cookies are set for this page.', { evidence: [note] });
     }
     return fromIssues(issues.slice(0, 12), '', {
-        summary: plural(issues.length, 'cookie problem') + ' found among the ' + plural(list.length, 'cookie') + ' scripts can read.',
+        summary: plural(issues.length, 'cookie issue') + ' across ' + plural(complete ? all.length : readable.length, complete ? 'cookie' : 'script-readable cookie') + '.',
         evidence: [note],
         refs: ['https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security']
     });
@@ -43,7 +47,7 @@ async function storage(ctx) {
     const items = ctx.page.storage || [];
     if (!items.length) { return pass('No tokens or keys found in localStorage or sessionStorage.'); }
     const high = items.some((i) => i.severity === 'critical' || i.severity === 'high');
-    return (high ? fail : warn)(high ? 'high' : 'medium', plural(items.length, 'token or key is', 'tokens or keys are') + ' kept in web storage, where every script on the page, including third-party tags, can read them.', {
+    return (high ? fail : warn)(high ? 'high' : 'medium', plural(items.length, 'token or key', 'tokens or keys') + ' found in web storage. Every script on the page, including third-party tags, can read web storage.', {
         evidence: items.slice(0, 10).map((i) => i.area + ' key "' + truncate(i.key, 50) + '": ' + i.kind + ' (value not recorded)'),
         actions: [
             'Keep session tokens in HttpOnly, Secure, SameSite cookies instead of web storage.',
@@ -64,6 +68,8 @@ async function sourceSecrets(ctx) {
         if (s.self || !s.text) { continue; }
         // A JWT inside a third-party library is usually sample data.
         if (s.thirdParty) { continue; }
+        // An inline script is already inside the page HTML scanned above.
+        if (s.inline && ctx.page.html) { continue; }
         add(s.inline ? 'inline script' : truncate(s.src, 80), s.text);
     }
     const serious = found.filter((f) => f.kind !== 'JSON Web Token' && f.kind !== 'Google API key' && f.kind !== 'Hard-coded password or secret');
@@ -140,7 +146,7 @@ async function frames(ctx) {
 async function inline(ctx) {
     const handlers = ctx.page.inlineHandlers || 0;
     const jsUrls = ctx.page.jsUrls || 0;
-    const inlineScripts = (ctx.page.scripts || []).filter((s) => s.inline && !s.nonce && !s.data).length;
+    const inlineScripts = (ctx.page.scripts || []).filter((s) => s.inline && !s.nonce).length;
     if (!handlers && !jsUrls && !inlineScripts) { return pass('No inline scripts or inline event handlers, so a strict CSP will work without changes.'); }
     return info(plural(inlineScripts, 'inline script') + ' without a nonce, ' + plural(handlers, 'inline event handler') + ' and ' + plural(jsUrls, 'javascript: link') + '. These must be moved or given a nonce before a strict CSP can be enforced.', {
         actions: ['Move inline event handlers (onclick=...) into addEventListener calls in a script file.', 'Give each remaining inline <script> a nonce that matches your CSP.']
@@ -150,9 +156,9 @@ async function inline(ctx) {
 async function surface(ctx) {
     const s = ctx.page.surface;
     if (!s) { return info('The interactive surface was not measured.'); }
-    return info('Attack surface of this page: ' + plural(s.forms, 'form') + ', ' + plural(s.inputs, 'input') + ', ' + plural(s.semantic, 'link or button', 'links and buttons') + ', and ' + plural(s.nonSemantic, 'clickable element') + ' that scanners which only follow links and buttons would miss.', {
+    return info('Interactive elements on this page: ' + plural(s.forms, 'form') + ', ' + plural(s.inputs, 'input') + ', ' + plural(s.semantic, 'link or button', 'links and buttons') + ', plus ' + plural(s.nonSemantic, 'script-clickable element') + ' that link-only scanners miss.', {
         evidence: (s.examples || []).slice(0, 6),
-        actions: s.nonSemantic ? ['When you commission a penetration test or run a crawler, check that it drives the page like a user would. Elements made clickable only by script are where traditional crawlers lose coverage.'] : [],
+        actions: s.nonSemantic ? ['Make sure any crawler or penetration test drives the page in a real browser. Link-only crawlers miss elements that respond only to script.'] : [],
         refs: ['https://arxiv.org/abs/2609.02532'],
         data: s
     });

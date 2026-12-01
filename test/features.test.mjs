@@ -31,6 +31,7 @@ test('SARIF export is well formed and lists only problems', async () => {
     const csp = run.results.find((r) => r.ruleId === 'headers.csp');
     assert.equal(csp.level, 'error');
     assert.equal(csp.locations[0].physicalLocation.artifactLocation.uri, 'https://shop.example/');
+    assert.equal(run.tool.driver.rules.find((r) => r.id === 'headers.csp').name, 'HeadersCsp');
     assert.ok(run.results.every((r) => ['error', 'warning', 'note'].includes(r.level)));
 });
 
@@ -106,11 +107,14 @@ test('new checks: service workers, CMS, consent, cookies seen through the extens
         consent: { cmp: 'Cookiebot', decided: false },
         resources: [{ url: 'https://www.google-analytics.com/g/collect', host: 'www.google-analytics.com', type: 'xmlhttprequest' }, { url: 'https://connect.facebook.net/x.js', host: 'connect.facebook.net', type: 'script' }],
         cookiesComplete: true,
-        cookies: [{ name: 'session_id', httpOnly: true, secure: true, sameSite: 'lax' }, { name: 'auth_token', httpOnly: false, secure: true, sameSite: 'lax' }]
+        cookies: [{ name: 'session_id', httpOnly: true, secure: true, sameSite: 'lax' }, { name: 'auth_token', httpOnly: false, secure: true, sameSite: 'lax' }, { name: 'login_sid', httpOnly: true, secure: false, sameSite: 'none' }]
     };
     const http = {
         'https://shop.example/wp-json/wp/v2/users': { body: '[{"id":1,"name":"Admin","slug":"admin"},{"id":2,"slug":"editor"}]', headers: { 'content-type': 'application/json' } },
-        'https://shop.example/xmlrpc.php': { body: 'XML-RPC server accepts POST requests only.', headers: { 'content-type': 'text/plain' } }
+        // What a real WordPress answers to a GET.
+        'https://shop.example/xmlrpc.php': { status: 405, body: 'XML-RPC server accepts POST requests only.', headers: { 'content-type': 'text/plain' } },
+        // A catch-all page that mentions WordPress must not count as the real readme.
+        'https://shop.example/readme.html': { body: '<html><title>Shop</title>Powered by WordPress</html>' }
     };
     const report = await sampleReport(page, { fetch: { http }, scan: { profile: 'standard', authorized: true, external: false, probeDelay: 0, crawlDelay: 0, only: ['runtime.serviceworkers', 'exposure.cms', 'content.consent', 'content.cookies'] } });
     assert.match(byId(report, 'runtime.serviceworkers').summary, /1 service worker is registered/);
@@ -118,13 +122,17 @@ test('new checks: service workers, CMS, consent, cookies seen through the extens
     assert.equal(cms.status, 'warn');
     assert.equal(cms.severity, 'medium');
     for (const expected of [/lists user accounts/, /xmlrpc\.php is enabled/, /WordPress 6\.4\.2/]) { assert.match(cms.evidence.join('\n'), expected); }
+    assert.ok(!/readme\.html/.test(cms.evidence.join('\n')));
     const consent = byId(report, 'content.consent');
     assert.equal(consent.severity, 'medium');
     assert.match(consent.evidence[0], /google-analytics\.com, facebook\.net/);
     const cookies = byId(report, 'content.cookies');
     assert.match(cookies.evidence.join('\n'), /auth_token/);
     assert.ok(!cookies.evidence.join('\n').includes('"session_id"'), 'an HttpOnly cookie is not a finding');
-    assert.match(cookies.evidence.join('\n'), /read through the browser extension, 1 of them HttpOnly/);
+    assert.match(cookies.evidence.join('\n'), /read through the browser extension, 2 of them HttpOnly/);
+    // An HttpOnly cookie still needs Secure and a sensible SameSite. Only the extension can see that.
+    assert.match(cookies.evidence.join('\n'), /"login_sid" is sent without the Secure flag/);
+    assert.match(cookies.evidence.join('\n'), /"login_sid" uses SameSite=None/);
     // Consent already stored in the browser: the check says it cannot tell.
     const decided = await sampleReport({ ...page, consent: { cmp: 'Cookiebot', decided: true } }, { scan: { only: ['content.consent'] } });
     assert.equal(byId(decided, 'content.consent').status, 'info');
@@ -140,6 +148,14 @@ test('domain registration check reads RDAP', async () => {
     assert.match(expiring.evidence.join('\n'), /expires in 1[12] days[\s\S]*no transfer lock/);
     const fine = byId(await run({ events: [{ eventAction: 'expiration', eventDate: '2031-01-01T00:00:00Z' }], status: ['client transfer prohibited'] }), 'dns.registration');
     assert.equal(fine.status, 'pass');
+    assert.match(fine.summary, /locked against transfer/);
+    assert.equal(byId(await run({ events: [{ eventAction: 'expiration', eventDate: '2031-01-01T00:00:00Z' }], status: ['clientTransferProhibited'] }), 'dns.registration').status, 'pass');
+    const noStatus = byId(await run({ events: [{ eventAction: 'expiration', eventDate: '2031-01-01T00:00:00Z' }], status: [] }), 'dns.registration');
+    assert.match(noStatus.summary, /could not be confirmed/);
+    assert.ok(!/and locked/.test(noStatus.summary));
+    const gone = byId(await run({ events: [{ eventAction: 'expiration', eventDate: '2020-01-01T00:00:00Z' }], status: ['client transfer prohibited'] }), 'dns.registration');
+    assert.equal(gone.severity, 'high');
+    assert.match(gone.summary, /expired on 2020-01-01/);
     const blocked = byId(await scan({ target: 'https://shop.example/', profile: 'standard', dns: true, only: ['dns.registration'], env: { fetchImpl: fakeFetch({ zone }) } }), 'dns.registration');
     assert.equal(blocked.status, 'info');
 });
@@ -192,4 +208,65 @@ test('CSP evaluation is bounded whatever the page sends', async () => {
     const started = Date.now();
     evaluateCsp("script-src 'self',".repeat(20000));
     assert.ok(Date.now() - started < 1000);
+});
+
+// Third review.
+
+test('CSP: bypass hosts and a missing base-uri survive a second policy', async () => {
+    const { evaluateCsp } = await import('../src/core/csp.js');
+    const ids = (header) => evaluateCsp(header).issues.map((i) => i.id);
+    assert.ok(ids("script-src cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none', frame-ancestors 'none'").includes('bypass'));
+    assert.ok(ids("script-src 'nonce-abc' 'strict-dynamic'; object-src 'none'; form-action 'self'; frame-ancestors 'none', frame-ancestors 'none'").includes('base-uri'));
+    assert.ok(evaluateCsp("default-src 'self'").issues.every((i) => typeof i.id === 'string'));
+});
+
+test('versions: order inside pre-releases follows SemVer', async () => {
+    const { compareVersions } = await import('../src/core/util.js');
+    assert.equal(compareVersions('1.13.0-beta', '1.13.0-0'), 1);
+    assert.equal(compareVersions('1.0.0-rc2', '1.0.0-rc10'), -1);
+    assert.equal(compareVersions('1.0.0-alpha', '1.0.0-alpha.1'), -1);
+    assert.equal(compareVersions('1.0.0-rc.1', '1.0.0'), -1);
+});
+
+test('share links: repeated rows and absurd numbers are dropped', async () => {
+    const { deflateRawSync } = await import('node:zlib');
+    const craft = (data) => 'r=' + deflateRawSync(Buffer.from(JSON.stringify(data))).toString('base64url');
+    const rows = Array.from({ length: 45 }, () => ['headers.csp', 2, 4, 'ok', [], [], []]);
+    const forged = await decodeShare(craft({ v: 1, t: { url: 'https://x.example/' }, d: 'Infinity', q: 'Infinity', r: rows }), ALL_CHECKS, finalizeReport);
+    assert.equal(forged.results.length, 1);
+    assert.equal(forged.score.partial, true);
+    assert.equal(forged.durationMs, 0);
+    assert.equal(forged.requests, 0);
+});
+
+test('comparison notices the first script added to a page that had none', async () => {
+    const none = await sampleReport({ scripts: [] });
+    const one = await sampleReport({ scripts: [{ src: 'https://evil.example/skimmer.js', host: 'evil.example', thirdParty: true, inline: false, text: null, sha256: '', integrity: '' }] });
+    assert.deepEqual(compareReports(none, one).scripts.added, ['https://evil.example/skimmer.js']);
+    assert.deepEqual(compareReports(one, none).scripts.removed, ['https://evil.example/skimmer.js']);
+});
+
+test('CI command: arguments are checked, and a missing score fails', async () => {
+    const { parseArgs, failures } = await import('../scripts/ci-scan.mjs');
+    const ok = parseArgs(['https://staging.example/', '--profile', 'quick', '--authorized', '--min-score', '70', '--fail-on', 'high', '--json', 'out/r.json']);
+    assert.deepEqual([ok.profile, ok.authorized, ok.external, ok.minScore, ok.failOn, ok.files.json], ['quick', true, false, 70, 'high', 'out/r.json']);
+    assert.throws(() => parseArgs(['https://x.example', '--min-score', '70%']), /number from 0 to 100/);
+    assert.throws(() => parseArgs(['https://x.example', '--min-score', '--authorized']), /needs a value/);
+    assert.throws(() => parseArgs(['https://x.example', '--json', '--fail-on', 'high']), /needs a value/);
+    assert.throws(() => parseArgs(['https://x.example', '--profile', 'dep']), /quick, standard, deep/);
+    assert.throws(() => parseArgs(['https://x.example', '--fast']), /Unknown option/);
+    assert.throws(() => parseArgs(['--authorized']), /address to scan/);
+    const score = (n, counts = {}) => ({ score: { score: n, counts: { critical: 0, high: 0, medium: 0, low: 0, ...counts } } });
+    assert.deepEqual(failures(score(80), { minScore: 70, failOn: '' }), []);
+    assert.match(failures(score(60), { minScore: 70, failOn: '' })[0], /below 70/);
+    assert.match(failures(score(null), { minScore: 0, failOn: '' })[0], /no score/);
+    assert.match(failures(score(90, { critical: 1 }), { minScore: 0, failOn: 'high' })[0], /critical/);
+    assert.deepEqual(failures(score(90, { medium: 2 }), { minScore: 0, failOn: 'high' }), []);
+});
+
+test('a leaked key in an inline script is counted once', async () => {
+    const key = ['sk', 'live', 'c'.repeat(24)].join('_');
+    const inline = 'var k = "' + key + '";';
+    const report = await sampleReport({ html: '<html><script>' + inline + '</script></html>', scripts: [{ src: '', inline: true, index: 1, host: '', thirdParty: false, text: inline }] }, { scan: { only: ['exposure.secrets'] } });
+    assert.match(byId(report, 'exposure.secrets').summary, /^1 secret key is published/);
 });

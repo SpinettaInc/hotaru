@@ -35,10 +35,6 @@ export function siteOf(host) {
     return parts.slice(-n).join('.');
 }
 
-export function sameSite(a, b) {
-    return siteOf(a) === siteOf(b);
-}
-
 export function hostOfUrl(url, base) {
     try {
         return cleanHost(new URL(url, base).hostname);
@@ -122,13 +118,18 @@ export function compareVersions(a, b) {
     if (pa.pre === pb.pre) { return 0; }
     if (!pa.pre) { return 1; }
     if (!pb.pre) { return -1; }
-    const xa = pa.pre.split('.').map((p) => (/^\d+$/.test(p) ? Number(p) : p));
-    const xb = pb.pre.split('.').map((p) => (/^\d+$/.test(p) ? Number(p) : p));
+    // Inside a pre-release, a number sorts before text (1.0.0-1 < 1.0.0-beta), and rc2 sorts before rc10.
+    const parts = (pre) => pre.split('.').flatMap((p) => p.match(/\d+|\D+/g) || []).map((p) => (/^\d+$/.test(p) ? Number(p) : p));
+    const xa = parts(pa.pre);
+    const xb = parts(pb.pre);
     for (let i = 0; i < Math.max(xa.length, xb.length); i++) {
         if (xa[i] === undefined) { return -1; }
         if (xb[i] === undefined) { return 1; }
-        const c = order(xa[i], xb[i]);
-        if (c) { return c; }
+        if (xa[i] === xb[i]) { continue; }
+        if (typeof xa[i] === 'number' && typeof xb[i] === 'number') { return xa[i] < xb[i] ? -1 : 1; }
+        if (typeof xa[i] === 'number') { return -1; }
+        if (typeof xb[i] === 'number') { return 1; }
+        return xa[i] < xb[i] ? -1 : 1;
     }
     return 0;
 }

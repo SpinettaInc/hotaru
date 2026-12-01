@@ -34,7 +34,7 @@ const NOT_LOOKALIKE = ['sentry-cdn.com', 'youtube-nocookie.com', 'cloudflare-dns
 // cloudfront, tag managers) are left out on purpose: anyone can publish a script there.
 const TRUSTED_VENDORS = ['stripe.com', 'stripe.network', 'paypal.com', 'paypalobjects.com', 'braintreegateway.com', 'braintree-api.com', 'adyen.com', 'squareup.com', 'squarecdn.com', 'klarna.com', 'shopifycdn.com', 'google.com', 'google-analytics.com', 'googlesyndication.com', 'googleadservices.com', 'doubleclick.net', 'recaptcha.net', 'hcaptcha.com', 'hotjar.com', 'clarity.ms', 'segment.com', 'sentry.io', 'sentry-cdn.com', 'newrelic.com', 'nr-data.net', 'optimizely.com', 'datadoghq.com', 'datadoghq-browser-agent.com', 'logrocket.com', 'fullstory.com', 'mouseflow.com', 'intercom.io', 'intercomcdn.com', 'zendesk.com', 'hubspot.com', 'hs-scripts.com', 'cookiebot.com', 'onetrust.com', 'cookielaw.org', 'usercentrics.eu', 'consentmanager.net', 'iubenda.com', 'facebook.net', 'linkedin.com', 'twitter.com', 'tiktok.com', 'criteo.com', 'taboola.com', 'outbrain.com', 'bing.com', 'youtube.com', 'vimeo.com'];
 
-export function trustedVendor(host) {
+function trustedVendor(host) {
     return TRUSTED_VENDORS.includes(siteOf(host));
 }
 

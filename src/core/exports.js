@@ -10,7 +10,11 @@ function sarifLevel(r) {
     return r.status === 'fail' && (r.severity === 'critical' || r.severity === 'high') ? 'error' : 'warning';
 }
 
-/* SARIF 2.1.0, accepted by GitHub code scanning, DefectDojo and most security dashboards. */
+/*
+ * SARIF 2.1.0, for DefectDojo and other dashboards that read it. Every finding points at the scanned
+ * address, because a website has no files and lines. GitHub code scanning only accepts paths inside a
+ * repository, so it will not show these results.
+ */
 export function buildSarif(report) {
     const found = report.results.filter((r) => PROBLEM.has(r.status));
     return {
@@ -24,7 +28,8 @@ export function buildSarif(report) {
                     informationUri: 'https://github.com/SpinettaInc/hotaru',
                     rules: found.map((r) => ({
                         id: r.id,
-                        name: r.title,
+                        // SARIF wants an identifier here: headers.csp becomes HeadersCsp.
+                        name: r.id.split(/[.-]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(''),
                         shortDescription: { text: r.title },
                         help: { text: r.actions.map((a, i) => (i + 1) + '. ' + a).join('\n') || r.summary },
                         ...(r.refs[0] ? { helpUri: r.refs[0] } : {}),
@@ -38,7 +43,6 @@ export function buildSarif(report) {
                 ruleId: r.id,
                 level: sarifLevel(r),
                 message: { text: [r.summary].concat(r.evidence.slice(0, 10)).join('\n') },
-                // A website has no files and lines, so every finding points at the scanned address.
                 locations: [{ physicalLocation: { artifactLocation: { uri: report.target.url } } }],
                 partialFingerprints: { hotaruCheck: r.id + '@' + report.target.host },
                 properties: { severity: r.severity, status: r.status, category: r.category }
@@ -130,17 +134,23 @@ export function compareReports(before, after) {
         if (!wasBad && isBad) { out.introduced.push(entry); }
         if (wasBad && isBad) { out.stillOpen.push(entry); }
     }
+    // null when the report has no inventory at all (an outside view), which is different from a page with no scripts.
     const inventory = (report) => {
         const r = report.results.find((x) => x.id === 'scripts.inventory');
-        return new Map(((r && r.data && r.data.scripts) || []).filter((s) => s.party !== 'inline').map((s) => [s.source, s.sha256]));
+        const scripts = r && r.data && r.data.scripts;
+        return Array.isArray(scripts) ? new Map(scripts.filter((s) => s.party !== 'inline').map((s) => [s.source, s.sha256])) : null;
     };
-    const a = inventory(before);
-    const b = inventory(after);
-    if (a.size && b.size) {
-        for (const [src, hash] of b) {
-            if (!a.has(src)) { out.scripts.added.push(src); } else if (hash && a.get(src) && hash !== a.get(src)) { out.scripts.changed.push(src); }
+    const beforeScripts = inventory(before);
+    const afterScripts = inventory(after);
+    if (beforeScripts && afterScripts) {
+        for (const [src, hash] of afterScripts) {
+            if (!beforeScripts.has(src)) {
+                out.scripts.added.push(src);
+            } else if (hash && beforeScripts.get(src) && hash !== beforeScripts.get(src)) {
+                out.scripts.changed.push(src);
+            }
         }
-        for (const src of a.keys()) { if (!b.has(src)) { out.scripts.removed.push(src); } }
+        for (const src of beforeScripts.keys()) { if (!afterScripts.has(src)) { out.scripts.removed.push(src); } }
     }
     return out;
 }

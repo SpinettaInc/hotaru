@@ -38,34 +38,34 @@ function evaluateOne(header) {
     const script = effective(directives, 'script-src-elem');
 
     if (!script) {
-        issues.push({ severity: 'high', text: 'No script-src or default-src: the policy does not restrict scripts at all.', action: "Add script-src with nonces or hashes, for example: script-src 'nonce-<random>' 'strict-dynamic'." });
+        issues.push({ severity: 'high', id: 'no-script-src', text: 'No script-src or default-src: the policy does not restrict scripts at all.', action: "Add script-src with nonces or hashes, for example: script-src 'nonce-<random>' 'strict-dynamic'." });
     } else {
         const values = lower(script);
         const hasNonce = values.some((v) => v.startsWith("'nonce-"));
         const hasHash = values.some((v) => /^'sha(256|384|512)-/.test(v));
         const strictDynamic = values.includes("'strict-dynamic'");
         if (values.includes("'unsafe-inline'") && !hasNonce && !hasHash) {
-            issues.push({ severity: 'high', text: "script-src allows 'unsafe-inline', so an injected <script> or event handler runs.", action: "Move inline scripts to files, or give each a nonce or hash, then remove 'unsafe-inline'." });
+            issues.push({ severity: 'high', id: 'unsafe-inline', text: "script-src allows 'unsafe-inline', so an injected <script> or event handler runs.", action: "Move inline scripts to files, or give each a nonce or hash, then remove 'unsafe-inline'." });
         }
         if (values.includes("'unsafe-eval'")) {
-            issues.push({ severity: 'medium', text: "script-src allows 'unsafe-eval' (eval, new Function, string timers).", action: "Remove 'unsafe-eval'. If a library needs it, replace or upgrade the library." });
+            issues.push({ severity: 'medium', id: 'unsafe-eval', text: "script-src allows 'unsafe-eval' (eval, new Function, string timers).", action: "Remove 'unsafe-eval'. If a library needs it, replace or upgrade the library." });
         }
         if (!strictDynamic) {
             const wild = values.filter((v) => v === '*' || v === 'https:' || v === 'http:' || v === 'data:' || v === 'blob:' || v === 'filesystem:');
             if (wild.length) {
-                issues.push({ severity: 'high', text: 'script-src allows scripts from anywhere (' + wild.join(' ') + ').', action: "Replace the wildcard sources with nonces or hashes plus 'strict-dynamic', or with the exact hosts you load from." });
+                issues.push({ severity: 'high', id: 'wildcard', text: 'script-src allows scripts from anywhere (' + wild.join(' ') + ').', action: "Replace the wildcard sources with nonces or hashes plus 'strict-dynamic', or with the exact hosts you load from." });
             }
             const broad = values.filter((v) => /^(https?:\/\/)?\*\.[a-z0-9.-]+$/.test(v));
             if (broad.length) {
-                issues.push({ severity: 'low', text: 'script-src uses wildcard hosts (' + broad.slice(0, 4).join(' ') + ').', action: 'List the exact host names instead of *.domain.' });
+                issues.push({ severity: 'low', id: 'broad', text: 'script-src uses wildcard hosts (' + broad.slice(0, 4).join(' ') + ').', action: 'List the exact host names instead of *.domain.' });
             }
             const bypass = values.filter((v) => BYPASS_HOSTS.includes(v.replace(/^https?:\/\//, '').replace(/\/.*$/, '')));
             if (bypass.length) {
-                issues.push({ severity: 'medium', text: 'script-src allow-lists hosts known to serve code that bypasses CSP (' + bypass.slice(0, 4).join(' ') + ').', action: "Switch to a nonce or hash based policy with 'strict-dynamic' so the allow-list is no longer needed." });
+                issues.push({ severity: 'medium', id: 'bypass', text: 'script-src allow-lists hosts known to serve code that bypasses CSP (' + bypass.slice(0, 4).join(' ') + ').', action: "Switch to a nonce or hash based policy with 'strict-dynamic' so the allow-list is no longer needed." });
             }
         }
         if ((hasNonce || hasHash) && !directives.has('base-uri')) {
-            issues.push({ severity: 'medium', text: 'base-uri is missing. An injected <base> tag can redirect relative script URLs past a nonce policy.', action: "Add base-uri 'none' (or 'self')." });
+            issues.push({ severity: 'medium', id: 'base-uri', text: 'base-uri is missing. An injected <base> tag can redirect relative script URLs past a nonce policy.', action: "Add base-uri 'none' (or 'self')." });
         }
     }
 
@@ -73,31 +73,31 @@ function evaluateOne(header) {
     const attr = effective(directives, 'script-src-attr');
     // A nonce or hash in the same list makes browsers ignore 'unsafe-inline'.
     const attrPinned = Boolean(attr) && lower(attr).some((v) => v.startsWith("'nonce-") || /^'sha(256|384|512)-/.test(v));
-    if (attr && !attrPinned && lower(attr).includes("'unsafe-inline'") && !issues.some((i) => /'unsafe-inline', so an injected/.test(i.text))) {
-        issues.push({ severity: 'medium', text: "Inline event handlers are allowed (script-src-attr 'unsafe-inline'), so injected markup like <img onerror=...> runs.", action: "Move inline handlers into addEventListener calls and remove 'unsafe-inline' from script-src-attr." });
+    if (attr && !attrPinned && lower(attr).includes("'unsafe-inline'") && !issues.some((i) => i.id === 'unsafe-inline')) {
+        issues.push({ severity: 'medium', id: 'attr-inline', text: "Inline event handlers are allowed (script-src-attr 'unsafe-inline'), so injected markup like <img onerror=...> runs.", action: "Move inline handlers into addEventListener calls and remove 'unsafe-inline' from script-src-attr." });
     }
 
     const object = effective(directives, 'object-src');
     if (!object || !lower(object).includes("'none'")) {
         if (!(object && object.length === 0)) {
-            issues.push({ severity: 'medium', text: "object-src is not 'none', so plugins and embeds can run script.", action: "Add object-src 'none'." });
+            issues.push({ severity: 'medium', id: 'object-src', text: "object-src is not 'none', so plugins and embeds can run script.", action: "Add object-src 'none'." });
         }
     }
-    if (!directives.has('base-uri') && !issues.some((i) => i.text.startsWith('base-uri'))) {
-        issues.push({ severity: 'low', text: 'base-uri is missing.', action: "Add base-uri 'none' (or 'self')." });
+    if (!directives.has('base-uri') && !issues.some((i) => i.id === 'base-uri')) {
+        issues.push({ severity: 'low', id: 'base-uri', text: 'base-uri is missing.', action: "Add base-uri 'none' (or 'self')." });
     }
     if (!directives.has('form-action')) {
-        issues.push({ severity: 'low', text: 'form-action is missing, so injected forms can post anywhere.', action: "Add form-action 'self' (plus any payment or login hosts you post to)." });
+        issues.push({ severity: 'low', id: 'form-action', text: 'form-action is missing, so injected forms can post anywhere.', action: "Add form-action 'self' (plus any payment or login hosts you post to)." });
     }
     if (!directives.has('frame-ancestors')) {
-        issues.push({ severity: 'low', text: 'frame-ancestors is missing, so this policy does not control who can frame the site.', action: "Add frame-ancestors 'none' (or 'self')." });
+        issues.push({ severity: 'low', id: 'frame-ancestors', text: 'frame-ancestors is missing, so this policy does not control who can frame the site.', action: "Add frame-ancestors 'none' (or 'self')." });
     }
     const style = effective(directives, 'style-src');
     if (style && lower(style).includes("'unsafe-inline'")) {
-        issues.push({ severity: 'low', text: "style-src allows 'unsafe-inline'. Injected CSS can hide content and leak attribute values.", action: "Move inline styles to stylesheets, or use nonces, and remove 'unsafe-inline' from style-src." });
+        issues.push({ severity: 'low', id: 'style-inline', text: "style-src allows 'unsafe-inline'. Injected CSS can hide content and leak attribute values.", action: "Move inline styles to stylesheets, or use nonces, and remove 'unsafe-inline' from style-src." });
     }
     if (!directives.has('report-to') && !directives.has('report-uri')) {
-        issues.push({ severity: 'info', text: 'No report-to or report-uri, so you do not hear about violations.', action: 'Add a reporting endpoint to learn when the policy blocks something, including real attacks.' });
+        issues.push({ severity: 'info', id: 'no-report', text: 'No report-to or report-uri, so you do not hear about violations.', action: 'Add a reporting endpoint to learn when the policy blocks something, including real attacks.' });
     }
 
     const scriptValues = script ? lower(script) : [];
@@ -113,15 +113,8 @@ function evaluateOne(header) {
     };
 }
 
-// Each kind of weakness has a short id, so the same weakness can be recognised in two differently written policies.
-const ISSUE_IDS = [
-    [/^No script-src or default-src/, 'no-script-src'], [/'unsafe-inline', so an injected/, 'unsafe-inline'], [/'unsafe-eval'/, 'unsafe-eval'],
-    [/scripts from anywhere/, 'wildcard'], [/wildcard hosts/, 'broad'], [/bypasses CSP/, 'bypass'], [/past a nonce policy/, 'base-uri-nonce'],
-    [/^Inline event handlers/, 'attr-inline'], [/^object-src/, 'object-src'], [/^base-uri is missing\.$/, 'base-uri'], [/^form-action/, 'form-action'],
-    [/^frame-ancestors/, 'frame-ancestors'], [/^style-src/, 'style-inline'], [/^No report-to/, 'no-report']
-];
-const SCRIPT_WEAKNESS = new Set(['unsafe-inline', 'unsafe-eval', 'wildcard', 'attr-inline']);
-const idOf = (issue) => (ISSUE_IDS.find(([re]) => re.test(issue.text)) || [null, issue.text])[1];
+// Weaknesses in what scripts may do. A policy that has no script rule at all has every one of them.
+const SCRIPT_WEAKNESS = new Set(['unsafe-inline', 'unsafe-eval', 'wildcard', 'broad', 'bypass', 'attr-inline']);
 
 /*
  * A response can carry several policies (several headers, or one header with
@@ -133,13 +126,12 @@ export function evaluateCsp(header) {
     const policies = String(header || '').slice(0, 30000).split(',').map((p) => p.trim()).filter(Boolean).slice(0, 12);
     if (policies.length <= 1) { return evaluateOne(policies[0] || ''); }
     const results = policies.map(evaluateOne);
-    const ids = results.map((r) => new Set(r.issues.map(idOf)));
+    const ids = results.map((r) => new Set(r.issues.map((i) => i.id)));
     const everyPolicyHas = (id) => ids.every((set) => set.has(id) || (SCRIPT_WEAKNESS.has(id) && set.has('no-script-src')));
     const shared = [];
     for (const r of results) {
         for (const issue of r.issues) {
-            const id = idOf(issue);
-            if (everyPolicyHas(id) && !shared.some((i) => idOf(i) === id)) { shared.push(issue); }
+            if (everyPolicyHas(issue.id) && !shared.some((i) => i.id === issue.id)) { shared.push(issue); }
         }
     }
     // For framing, the strictest policy wins.

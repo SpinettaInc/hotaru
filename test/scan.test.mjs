@@ -51,7 +51,7 @@ test('outside view: a domain with weak email and a dangling alias', async () => 
     assert.equal(byId(report, 'transport.https').status, 'fail');
     assert.equal(byId(report, 'headers.csp').status, 'skip');
     assert.equal(byId(report, 'headers.observatory').status, 'skip');
-    assert.ok(report.score.score <= 49);
+    assert.ok(report.score.score <= 39);
     assert.ok(report.score.counts.critical >= 1);
     // The outside view never asks the target for sensitive paths.
     assert.ok(!log.some((l) => /\.env|\.git/.test(l)));
@@ -141,7 +141,7 @@ test('inside view: a weak page is found out, with fixes for each finding', async
     assert.equal(byId(report, 'scripts.drift').status, 'info');
     assert.equal(saved.length, 1);
     assert.equal(byId(report, 'runtime.monitor').status, 'skip');
-    assert.ok(report.score.score <= 49);
+    assert.ok(report.score.score <= 39);
     assert.ok(report.score.counts.critical >= 4);
     assert.equal(byId(report, report.priorities[0]).severity, 'critical');
 });

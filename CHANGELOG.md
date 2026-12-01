@@ -10,6 +10,11 @@
 - `scripts/ci-scan.mjs` and a GitHub Action to run scans in CI.
 - Browser extension (Manifest V3) that opens the panel on any tab and sees HttpOnly cookie flags.
 - PDF: Japanese, Greek and Russian text.
+- Fixed: the extension read the normal profile's cookies in a private window, and left the cookie list where page scripts could find it. Secure and SameSite are now checked on HttpOnly cookies too.
+- Fixed: the CI command passed when `--min-score` was not a number, and waited 30 seconds before exiting.
+- Fixed: `xmlrpc.php` on real WordPress sites, consent state on OneTrust and CookieYes sites, a transfer lock claimed without evidence, CSP bypass hosts hidden by a second policy, the order of pre-release versions.
+- Fixed: a share link could repeat one check to fake full coverage.
+- Changed: SARIF rule names are identifiers. The README no longer suggests GitHub code scanning for it.
 
 ## 0.1.0
 

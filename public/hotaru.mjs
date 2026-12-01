@@ -10,6 +10,7 @@ var index_exports = {};
 __export(index_exports, {
   ALL_CHECKS: () => ALL_CHECKS,
   CATEGORIES: () => CATEGORIES,
+  DEFAULT_VIEWER: () => DEFAULT_VIEWER,
   GRADES: () => GRADES,
   PROFILES: () => PROFILES,
   VERSION: () => VERSION,
@@ -159,8 +160,9 @@ function compareVersions(a, b) {
   if (!pb.pre) {
     return -1;
   }
-  const xa = pa.pre.split(".").map((p) => /^\d+$/.test(p) ? Number(p) : p);
-  const xb = pb.pre.split(".").map((p) => /^\d+$/.test(p) ? Number(p) : p);
+  const parts = (pre) => pre.split(".").flatMap((p) => p.match(/\d+|\D+/g) || []).map((p) => /^\d+$/.test(p) ? Number(p) : p);
+  const xa = parts(pa.pre);
+  const xb = parts(pb.pre);
   for (let i = 0; i < Math.max(xa.length, xb.length); i++) {
     if (xa[i] === void 0) {
       return -1;
@@ -168,10 +170,19 @@ function compareVersions(a, b) {
     if (xb[i] === void 0) {
       return 1;
     }
-    const c = order(xa[i], xb[i]);
-    if (c) {
-      return c;
+    if (xa[i] === xb[i]) {
+      continue;
     }
+    if (typeof xa[i] === "number" && typeof xb[i] === "number") {
+      return xa[i] < xb[i] ? -1 : 1;
+    }
+    if (typeof xa[i] === "number") {
+      return -1;
+    }
+    if (typeof xb[i] === "number") {
+      return 1;
+    }
+    return xa[i] < xb[i] ? -1 : 1;
   }
   return 0;
 }
@@ -638,7 +649,7 @@ async function nameservers(ctx) {
   const providers = unique(ns.map(siteOf));
   const evidence = ns.map((n) => "NS " + n);
   if (ns.length < 2) {
-    return warn("medium", "Only one name server answers for " + apex + ". If it goes down the whole domain does.", {
+    return warn("medium", "Only one name server answers for " + apex + ". If it fails, the whole domain goes offline.", {
       evidence,
       actions: ["Add at least a second name server, ideally on a different network."]
     });
@@ -854,7 +865,7 @@ async function dmarc(ctx) {
     }
   }
   if (!record) {
-    return fail("high", "No DMARC record: receivers have no instruction to reject mail that fakes @" + apex + ".", {
+    return fail("high", "No DMARC record. Receiving mail servers have no policy to reject mail that fakes @" + apex + ".", {
       actions: [
         "Publish a TXT record at _dmarc." + apex + ": v=DMARC1; p=none; rua=mailto:dmarc@" + apex,
         "Read the aggregate reports for two to four weeks and fix any of your own senders that fail SPF and DKIM.",
@@ -966,62 +977,62 @@ function evaluateOne(header2) {
   const issues = [];
   const script = effective(directives, "script-src-elem");
   if (!script) {
-    issues.push({ severity: "high", text: "No script-src or default-src: the policy does not restrict scripts at all.", action: "Add script-src with nonces or hashes, for example: script-src 'nonce-<random>' 'strict-dynamic'." });
+    issues.push({ severity: "high", id: "no-script-src", text: "No script-src or default-src: the policy does not restrict scripts at all.", action: "Add script-src with nonces or hashes, for example: script-src 'nonce-<random>' 'strict-dynamic'." });
   } else {
     const values = lower(script);
     const hasNonce = values.some((v) => v.startsWith("'nonce-"));
     const hasHash = values.some((v) => /^'sha(256|384|512)-/.test(v));
     const strictDynamic = values.includes("'strict-dynamic'");
     if (values.includes("'unsafe-inline'") && !hasNonce && !hasHash) {
-      issues.push({ severity: "high", text: "script-src allows 'unsafe-inline', so an injected <script> or event handler runs.", action: "Move inline scripts to files, or give each a nonce or hash, then remove 'unsafe-inline'." });
+      issues.push({ severity: "high", id: "unsafe-inline", text: "script-src allows 'unsafe-inline', so an injected <script> or event handler runs.", action: "Move inline scripts to files, or give each a nonce or hash, then remove 'unsafe-inline'." });
     }
     if (values.includes("'unsafe-eval'")) {
-      issues.push({ severity: "medium", text: "script-src allows 'unsafe-eval' (eval, new Function, string timers).", action: "Remove 'unsafe-eval'. If a library needs it, replace or upgrade the library." });
+      issues.push({ severity: "medium", id: "unsafe-eval", text: "script-src allows 'unsafe-eval' (eval, new Function, string timers).", action: "Remove 'unsafe-eval'. If a library needs it, replace or upgrade the library." });
     }
     if (!strictDynamic) {
       const wild = values.filter((v) => v === "*" || v === "https:" || v === "http:" || v === "data:" || v === "blob:" || v === "filesystem:");
       if (wild.length) {
-        issues.push({ severity: "high", text: "script-src allows scripts from anywhere (" + wild.join(" ") + ").", action: "Replace the wildcard sources with nonces or hashes plus 'strict-dynamic', or with the exact hosts you load from." });
+        issues.push({ severity: "high", id: "wildcard", text: "script-src allows scripts from anywhere (" + wild.join(" ") + ").", action: "Replace the wildcard sources with nonces or hashes plus 'strict-dynamic', or with the exact hosts you load from." });
       }
       const broad = values.filter((v) => /^(https?:\/\/)?\*\.[a-z0-9.-]+$/.test(v));
       if (broad.length) {
-        issues.push({ severity: "low", text: "script-src uses wildcard hosts (" + broad.slice(0, 4).join(" ") + ").", action: "List the exact host names instead of *.domain." });
+        issues.push({ severity: "low", id: "broad", text: "script-src uses wildcard hosts (" + broad.slice(0, 4).join(" ") + ").", action: "List the exact host names instead of *.domain." });
       }
       const bypass = values.filter((v) => BYPASS_HOSTS.includes(v.replace(/^https?:\/\//, "").replace(/\/.*$/, "")));
       if (bypass.length) {
-        issues.push({ severity: "medium", text: "script-src allow-lists hosts known to serve code that bypasses CSP (" + bypass.slice(0, 4).join(" ") + ").", action: "Switch to a nonce or hash based policy with 'strict-dynamic' so the allow-list is no longer needed." });
+        issues.push({ severity: "medium", id: "bypass", text: "script-src allow-lists hosts known to serve code that bypasses CSP (" + bypass.slice(0, 4).join(" ") + ").", action: "Switch to a nonce or hash based policy with 'strict-dynamic' so the allow-list is no longer needed." });
       }
     }
     if ((hasNonce || hasHash) && !directives.has("base-uri")) {
-      issues.push({ severity: "medium", text: "base-uri is missing. An injected <base> tag can redirect relative script URLs past a nonce policy.", action: "Add base-uri 'none' (or 'self')." });
+      issues.push({ severity: "medium", id: "base-uri", text: "base-uri is missing. An injected <base> tag can redirect relative script URLs past a nonce policy.", action: "Add base-uri 'none' (or 'self')." });
     }
   }
   const attr = effective(directives, "script-src-attr");
   const attrPinned = Boolean(attr) && lower(attr).some((v) => v.startsWith("'nonce-") || /^'sha(256|384|512)-/.test(v));
-  if (attr && !attrPinned && lower(attr).includes("'unsafe-inline'") && !issues.some((i) => /'unsafe-inline', so an injected/.test(i.text))) {
-    issues.push({ severity: "medium", text: "Inline event handlers are allowed (script-src-attr 'unsafe-inline'), so injected markup like <img onerror=...> runs.", action: "Move inline handlers into addEventListener calls and remove 'unsafe-inline' from script-src-attr." });
+  if (attr && !attrPinned && lower(attr).includes("'unsafe-inline'") && !issues.some((i) => i.id === "unsafe-inline")) {
+    issues.push({ severity: "medium", id: "attr-inline", text: "Inline event handlers are allowed (script-src-attr 'unsafe-inline'), so injected markup like <img onerror=...> runs.", action: "Move inline handlers into addEventListener calls and remove 'unsafe-inline' from script-src-attr." });
   }
   const object = effective(directives, "object-src");
   if (!object || !lower(object).includes("'none'")) {
     if (!(object && object.length === 0)) {
-      issues.push({ severity: "medium", text: "object-src is not 'none', so plugins and embeds can run script.", action: "Add object-src 'none'." });
+      issues.push({ severity: "medium", id: "object-src", text: "object-src is not 'none', so plugins and embeds can run script.", action: "Add object-src 'none'." });
     }
   }
-  if (!directives.has("base-uri") && !issues.some((i) => i.text.startsWith("base-uri"))) {
-    issues.push({ severity: "low", text: "base-uri is missing.", action: "Add base-uri 'none' (or 'self')." });
+  if (!directives.has("base-uri") && !issues.some((i) => i.id === "base-uri")) {
+    issues.push({ severity: "low", id: "base-uri", text: "base-uri is missing.", action: "Add base-uri 'none' (or 'self')." });
   }
   if (!directives.has("form-action")) {
-    issues.push({ severity: "low", text: "form-action is missing, so injected forms can post anywhere.", action: "Add form-action 'self' (plus any payment or login hosts you post to)." });
+    issues.push({ severity: "low", id: "form-action", text: "form-action is missing, so injected forms can post anywhere.", action: "Add form-action 'self' (plus any payment or login hosts you post to)." });
   }
   if (!directives.has("frame-ancestors")) {
-    issues.push({ severity: "low", text: "frame-ancestors is missing, so this policy does not control who can frame the site.", action: "Add frame-ancestors 'none' (or 'self')." });
+    issues.push({ severity: "low", id: "frame-ancestors", text: "frame-ancestors is missing, so this policy does not control who can frame the site.", action: "Add frame-ancestors 'none' (or 'self')." });
   }
   const style = effective(directives, "style-src");
   if (style && lower(style).includes("'unsafe-inline'")) {
-    issues.push({ severity: "low", text: "style-src allows 'unsafe-inline'. Injected CSS can hide content and leak attribute values.", action: "Move inline styles to stylesheets, or use nonces, and remove 'unsafe-inline' from style-src." });
+    issues.push({ severity: "low", id: "style-inline", text: "style-src allows 'unsafe-inline'. Injected CSS can hide content and leak attribute values.", action: "Move inline styles to stylesheets, or use nonces, and remove 'unsafe-inline' from style-src." });
   }
   if (!directives.has("report-to") && !directives.has("report-uri")) {
-    issues.push({ severity: "info", text: "No report-to or report-uri, so you do not hear about violations.", action: "Add a reporting endpoint to learn when the policy blocks something, including real attacks." });
+    issues.push({ severity: "info", id: "no-report", text: "No report-to or report-uri, so you do not hear about violations.", action: "Add a reporting endpoint to learn when the policy blocks something, including real attacks." });
   }
   const scriptValues = script ? lower(script) : [];
   const strict = Boolean(script) && !issues.some((i) => i.severity === "high" || i.severity === "critical") && (scriptValues.some((v) => v.startsWith("'nonce-") || /^'sha(256|384|512)-/.test(v)) || scriptValues.length === 0 || scriptValues.length === 1 && (scriptValues[0] === "'none'" || scriptValues[0] === "'self'"));
@@ -1034,37 +1045,19 @@ function evaluateOne(header2) {
     frameAncestors: directives.get("frame-ancestors") || null
   };
 }
-var ISSUE_IDS = [
-  [/^No script-src or default-src/, "no-script-src"],
-  [/'unsafe-inline', so an injected/, "unsafe-inline"],
-  [/'unsafe-eval'/, "unsafe-eval"],
-  [/scripts from anywhere/, "wildcard"],
-  [/wildcard hosts/, "broad"],
-  [/bypasses CSP/, "bypass"],
-  [/past a nonce policy/, "base-uri-nonce"],
-  [/^Inline event handlers/, "attr-inline"],
-  [/^object-src/, "object-src"],
-  [/^base-uri is missing\.$/, "base-uri"],
-  [/^form-action/, "form-action"],
-  [/^frame-ancestors/, "frame-ancestors"],
-  [/^style-src/, "style-inline"],
-  [/^No report-to/, "no-report"]
-];
-var SCRIPT_WEAKNESS = /* @__PURE__ */ new Set(["unsafe-inline", "unsafe-eval", "wildcard", "attr-inline"]);
-var idOf = (issue) => (ISSUE_IDS.find(([re]) => re.test(issue.text)) || [null, issue.text])[1];
+var SCRIPT_WEAKNESS = /* @__PURE__ */ new Set(["unsafe-inline", "unsafe-eval", "wildcard", "broad", "bypass", "attr-inline"]);
 function evaluateCsp(header2) {
   const policies = String(header2 || "").slice(0, 3e4).split(",").map((p) => p.trim()).filter(Boolean).slice(0, 12);
   if (policies.length <= 1) {
     return evaluateOne(policies[0] || "");
   }
   const results = policies.map(evaluateOne);
-  const ids = results.map((r) => new Set(r.issues.map(idOf)));
+  const ids = results.map((r) => new Set(r.issues.map((i) => i.id)));
   const everyPolicyHas = (id) => ids.every((set) => set.has(id) || SCRIPT_WEAKNESS.has(id) && set.has("no-script-src"));
   const shared = [];
   for (const r of results) {
     for (const issue of r.issues) {
-      const id = idOf(issue);
-      if (everyPolicyHas(id) && !shared.some((i) => idOf(i) === id)) {
+      if (everyPolicyHas(issue.id) && !shared.some((i) => i.id === issue.id)) {
         shared.push(issue);
       }
     }
@@ -1298,15 +1291,12 @@ async function leaks(ctx) {
     return noHeaders();
   }
   const found = [];
-  for (const name of ["server", "x-powered-by", "x-aspnet-version", "x-aspnetmvc-version", "x-generator", "x-drupal-cache", "x-runtime", "x-version"]) {
+  for (const name of ["server", "x-powered-by", "x-aspnet-version", "x-aspnetmvc-version", "x-generator", "x-version"]) {
     const value = header(ctx, name);
     if (!value) {
       continue;
     }
     if (name === "server" && !/\d+\.\d+/.test(value)) {
-      continue;
-    }
-    if (name === "x-drupal-cache" || name === "x-runtime") {
       continue;
     }
     found.push(name + ": " + truncate(value, 80));
@@ -1760,26 +1750,27 @@ var NOT_SESSION = /csrf|xsrf|consent|cookie_?(notice|banner|policy)|_ga|_gid|_gc
 async function cookies(ctx) {
   const all = ctx.page.cookies || [];
   const complete = Boolean(ctx.page.cookiesComplete);
-  const list2 = all.filter((c) => c.httpOnly !== true);
-  const session = list2.filter((c) => SESSION_NAME.test(c.name) && !NOT_SESSION.test(c.name));
+  const readable = all.filter((c) => c.httpOnly !== true);
+  const isSession = (c) => SESSION_NAME.test(c.name) && !NOT_SESSION.test(c.name);
   const issues = [];
-  for (const c of session) {
+  for (const c of readable.filter(isSession)) {
     issues.push({ severity: "medium", text: 'Cookie "' + c.name + '" looks like a session or login cookie and is readable by JavaScript (no HttpOnly flag).', action: "Set session cookies with the HttpOnly flag so that injected script cannot steal them." });
   }
   if (ctx.page.protocol === "https:") {
-    for (const c of list2.filter((x) => x.secure === false)) {
-      issues.push({ severity: SESSION_NAME.test(c.name) && !NOT_SESSION.test(c.name) ? "medium" : "low", text: 'Cookie "' + c.name + '" is sent without the Secure flag.', action: "Add the Secure flag to every cookie." });
+    for (const c of all.filter((x) => x.secure === false)) {
+      issues.push({ severity: isSession(c) ? "medium" : "low", text: 'Cookie "' + c.name + '" is sent without the Secure flag.', action: "Add the Secure flag to every cookie." });
     }
   }
-  for (const c of list2.filter((x) => x.sameSite === "none" && SESSION_NAME.test(x.name) && !NOT_SESSION.test(x.name))) {
+  for (const c of all.filter((x) => x.sameSite === "none" && isSession(x))) {
     issues.push({ severity: "low", text: 'Cookie "' + c.name + '" uses SameSite=None, so it is sent on requests started by other sites.', action: "Use SameSite=Lax or Strict unless the cookie must work inside another site." });
   }
-  const note = complete ? "All " + all.length + " cookies and their flags were read through the browser extension, " + (all.length - list2.length) + " of them HttpOnly." : "Cookies with the HttpOnly flag are invisible to scripts, which is the point, so they are not listed here.";
+  const note = complete ? "All " + plural(all.length, "cookie") + " and their flags were read through the browser extension, " + (all.length - readable.length) + " of them HttpOnly." : "HttpOnly cookies are hidden from page scripts and are not listed here.";
   if (!issues.length) {
-    return pass(list2.length ? plural(list2.length, "cookie is", "cookies are") + " readable by scripts and none looks like a session cookie." : "No cookies are readable by scripts on this page.", { evidence: [note] });
+    const seen = complete ? plural(all.length, "cookie") + " checked" : plural(readable.length, "script-readable cookie") + " checked";
+    return pass(all.length ? seen + ". No session cookie is readable by scripts and no flag is missing." : "No cookies are set for this page.", { evidence: [note] });
   }
   return fromIssues(issues.slice(0, 12), "", {
-    summary: plural(issues.length, "cookie problem") + " found among the " + plural(list2.length, "cookie") + " scripts can read.",
+    summary: plural(issues.length, "cookie issue") + " across " + plural(complete ? all.length : readable.length, complete ? "cookie" : "script-readable cookie") + ".",
     evidence: [note],
     refs: ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security"]
   });
@@ -1790,7 +1781,7 @@ async function storage(ctx) {
     return pass("No tokens or keys found in localStorage or sessionStorage.");
   }
   const high = items.some((i) => i.severity === "critical" || i.severity === "high");
-  return (high ? fail : warn)(high ? "high" : "medium", plural(items.length, "token or key is", "tokens or keys are") + " kept in web storage, where every script on the page, including third-party tags, can read them.", {
+  return (high ? fail : warn)(high ? "high" : "medium", plural(items.length, "token or key", "tokens or keys") + " found in web storage. Every script on the page, including third-party tags, can read web storage.", {
     evidence: items.slice(0, 10).map((i) => i.area + ' key "' + truncate(i.key, 50) + '": ' + i.kind + " (value not recorded)"),
     actions: [
       "Keep session tokens in HttpOnly, Secure, SameSite cookies instead of web storage.",
@@ -1813,6 +1804,9 @@ async function sourceSecrets(ctx) {
       continue;
     }
     if (s.thirdParty) {
+      continue;
+    }
+    if (s.inline && ctx.page.html) {
       continue;
     }
     add(s.inline ? "inline script" : truncate(s.src, 80), s.text);
@@ -1892,7 +1886,7 @@ async function frames(ctx) {
 async function inline(ctx) {
   const handlers = ctx.page.inlineHandlers || 0;
   const jsUrls = ctx.page.jsUrls || 0;
-  const inlineScripts = (ctx.page.scripts || []).filter((s) => s.inline && !s.nonce && !s.data).length;
+  const inlineScripts = (ctx.page.scripts || []).filter((s) => s.inline && !s.nonce).length;
   if (!handlers && !jsUrls && !inlineScripts) {
     return pass("No inline scripts or inline event handlers, so a strict CSP will work without changes.");
   }
@@ -1905,9 +1899,9 @@ async function surface(ctx) {
   if (!s) {
     return info("The interactive surface was not measured.");
   }
-  return info("Attack surface of this page: " + plural(s.forms, "form") + ", " + plural(s.inputs, "input") + ", " + plural(s.semantic, "link or button", "links and buttons") + ", and " + plural(s.nonSemantic, "clickable element") + " that scanners which only follow links and buttons would miss.", {
+  return info("Interactive elements on this page: " + plural(s.forms, "form") + ", " + plural(s.inputs, "input") + ", " + plural(s.semantic, "link or button", "links and buttons") + ", plus " + plural(s.nonSemantic, "script-clickable element") + " that link-only scanners miss.", {
     evidence: (s.examples || []).slice(0, 6),
-    actions: s.nonSemantic ? ["When you commission a penetration test or run a crawler, check that it drives the page like a user would. Elements made clickable only by script are where traditional crawlers lose coverage."] : [],
+    actions: s.nonSemantic ? ["Make sure any crawler or penetration test drives the page in a real browser. Link-only crawlers miss elements that respond only to script."] : [],
     refs: ["https://arxiv.org/abs/2609.02532"],
     data: s
   });
@@ -1945,7 +1939,7 @@ async function inventory(ctx) {
     sha256: s.sha256 || ""
   }));
   return info(plural(scripts.length, "script") + " on the page: " + (external.length - third.length) + " first-party, " + third.length + " third-party from " + plural(sites.length, "company", "companies") + ", " + scripts.filter((s) => s.inline).length + " inline.", {
-    evidence: sites.slice(0, 20).concat(ctx.page.extensionScripts ? [plural(ctx.page.extensionScripts, "script") + " injected by extensions in this browser were left out. Scan in a private window or a clean profile so extensions do not touch the page."] : []),
+    evidence: sites.slice(0, 20).concat(ctx.page.extensionScripts ? [plural(ctx.page.extensionScripts, "browser-extension script was", "browser-extension scripts were") + " left out. Scan in a private window to keep extensions off the page."] : []),
     actions: [
       "Keep this list as your script inventory, with a written reason for each entry. PCI DSS 6.4.3 requires this for payment pages.",
       "Remove tags nobody can justify. Each third-party script can read everything on the page.",
@@ -1996,7 +1990,7 @@ async function behaviour(ctx) {
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
   }
-  const note = unread ? [plural(unread, "third-party script") + " could not be read because the host does not allow cross-origin reads. Their hosts were still checked."] : [];
+  const note = unread ? [plural(unread, "third-party script") + " could not be read across origins. The host names were still checked."] : [];
   if (!flagged.length) {
     return pass("No known-bad domains or hostile code patterns in " + plural(scripts.length, "script") + ".", { evidence: note });
   }
@@ -2022,7 +2016,7 @@ async function behaviour(ctx) {
     const critical = flagged.some((f) => f.signals.some((s) => s.id === "ioc-host" || s.id === "miner"));
     return fail(critical ? "critical" : "high", plural(flagged.length, "script matches", "scripts match") + " patterns seen in malicious campaigns. Review immediately.", { evidence: evidence.concat(note), actions, refs, data });
   }
-  return warn("medium", plural(flagged.length, "script shows", "scripts show") + " unusual patterns (heavy obfuscation or hidden behaviour). Probably worth ten minutes of reading.", { evidence: evidence.concat(note), actions, refs, data });
+  return warn("medium", plural(flagged.length, "script shows", "scripts show") + " unusual patterns such as heavy obfuscation or hidden behaviour. Read the code.", { evidence: evidence.concat(note), actions, refs, data });
 }
 async function libraries(ctx) {
   const scripts = scriptsOf(ctx);
@@ -2285,7 +2279,7 @@ async function securityTxt(ctx) {
     }
     return pass("security.txt is published with a contact and a valid expiry date.", { evidence: [path] });
   }
-  return warn("low", "No security.txt. Someone who finds a vulnerability has no stated way to tell you.", {
+  return warn("low", "No security.txt file. Researchers have no published contact for reporting a vulnerability.", {
     actions: [
       "Create /.well-known/security.txt with at least: Contact: mailto:security@" + ctx.target.host.replace(/^www\./, "") + " and Expires: <a date within a year>.",
       "Make sure the mailbox is read.",
@@ -2693,21 +2687,30 @@ async function registration(ctx) {
   const event = (name) => ((data.events || []).find((e) => e.eventAction === name) || {}).eventDate;
   const expires = event("expiration");
   const status = (data.status || []).map((s) => String(s).toLowerCase());
+  const locked = status.some((s) => /transferprohibited/.test(s.replace(/[\s_-]/g, "")));
   const evidence = ["Status: " + (status.join(", ") || "none listed")];
   const issues = [];
+  let until = "";
   if (expires && !Number.isNaN(new Date(expires).getTime())) {
     const days = Math.floor((new Date(expires).getTime() - Date.now()) / 864e5);
-    evidence.unshift("Registration expires " + String(expires).slice(0, 10) + " (" + days + " days)");
-    if (days < 7) {
+    until = String(expires).slice(0, 10);
+    evidence.unshift(days < 0 ? "Registration expired on " + until : "Registration expires " + until + " (" + plural(days, "day") + ")");
+    if (days < 0) {
+      issues.push({ severity: "high", text: "The domain registration expired on " + until + ". The site and its email stop working, and after a grace period anyone can register the name.", action: "Renew the domain today and turn on automatic renewal." });
+    } else if (days < 7) {
       issues.push({ severity: "high", text: "The domain registration expires in " + plural(days, "day") + ". An expired domain takes the site and its email offline, and anyone can then register it.", action: "Renew the domain today and turn on automatic renewal." });
     } else if (days < 30) {
       issues.push({ severity: "medium", text: "The domain registration expires in " + days + " days.", action: "Renew the domain and turn on automatic renewal, with a payment card that will still be valid." });
     }
   }
-  if (status.length && !status.some((s) => /transfer prohibited/.test(s))) {
+  if (status.length && !locked) {
     issues.push({ severity: "low", text: "The domain has no transfer lock, so a stolen registrar login is enough to move it to another registrar.", action: "Turn on the transfer lock (registrar lock) at your registrar, and use two-factor sign-in on that account." });
   }
-  return fromIssues(issues, "The domain registration is current" + (expires ? " until " + String(expires).slice(0, 10) : "") + " and locked against transfer.", { evidence, data: { expires: expires || null, status } });
+  if (!issues.length && !until && !status.length) {
+    return info("The registry record for " + apex + " lists neither an expiry date nor a status.");
+  }
+  const ok = "The domain registration is current" + (until ? " until " + until : "") + (locked ? " and locked against transfer." : ". The registry lists no status, so the transfer lock could not be confirmed.");
+  return fromIssues(issues, ok, { evidence, data: { expires: expires || null, status } });
 }
 async function bimiDane(ctx) {
   const apex = await zoneApex(ctx);
@@ -2716,19 +2719,23 @@ async function bimiDane(ctx) {
     ctx.net.doh("_443._tcp." + ctx.target.host, "TLSA").then((r) => r.answers.filter((a) => a.type === 52)).catch(() => [])
   ]);
   const hasBimi = bimi.some((t) => /^v=BIMI1/i.test(t));
-  return info((hasBimi ? "BIMI is published, so mail clients that support it show your logo next to authenticated mail." : "No BIMI record.") + " " + (tlsa.length ? "DANE (TLSA) records pin the certificate for " + ctx.target.host + "." : "No DANE (TLSA) record for the website."), {
-    evidence: bimi.filter((t) => /^v=BIMI1/i.test(t)).map((t) => "default._bimi." + apex + " TXT " + truncate(t, 120)),
+  return info((hasBimi ? "BIMI is published, so mail clients that support it show your logo next to authenticated mail." : "No BIMI record.") + " " + (tlsa.length ? plural(tlsa.length, "DANE (TLSA) record is", "DANE (TLSA) records are") + " published for " + ctx.target.host + ". They only protect visitors when the zone is signed with DNSSEC." : "No DANE (TLSA) record for the website."), {
+    evidence: bimi.filter((t) => /^v=BIMI1/i.test(t)).map((t) => "default._bimi." + apex + " TXT " + truncate(t, 120)).concat(tlsa.slice(0, 4).map((r) => "_443._tcp." + ctx.target.host + " TLSA " + truncate(r.data, 80))),
     actions: hasBimi ? [] : ["Optional. BIMI needs DMARC at p=quarantine or p=reject first. It then shows your logo in Gmail, Apple Mail and Yahoo."]
   });
 }
-async function probe(ctx, path, max = 2048) {
+async function probe(ctx, path, { max = 2048, statuses = [200] } = {}) {
+  let text = "";
   try {
     const res = await ctx.net.peek(ctx.target.origin + path, max, { credentials: "omit", cache: "no-store" });
-    await sleep(ctx.options.probeDelay, ctx.signal);
-    return res.status === 200 && !res.redirected ? res.text : "";
+    text = statuses.includes(res.status) && !res.redirected ? res.text : "";
   } catch (e) {
-    return "";
+    if (ctx.signal && ctx.signal.aborted) {
+      throw e;
+    }
   }
+  await sleep(ctx.options.probeDelay, ctx.signal);
+  return text;
 }
 async function cms(ctx) {
   const kind = ctx.page.cms;
@@ -2743,15 +2750,15 @@ async function cms(ctx) {
   }
   const active = ctx.caps.has("active");
   if (active && kind === "wordpress") {
-    const users = await probe(ctx, "/wp-json/wp/v2/users", 4096);
+    const users = await probe(ctx, "/wp-json/wp/v2/users", { max: 4096 });
     if (/^\s*\[\s*\{/.test(users) && /"slug"\s*:/.test(users)) {
-      const count2 = (users.match(/"slug"\s*:/g) || []).length;
-      issues.push({ severity: "medium", text: "The WordPress REST API lists user accounts to anyone (at least " + count2 + "). Login names are half of what a password-guessing attack needs.", action: "Block /wp-json/wp/v2/users for visitors who are not logged in, with a security plugin or a rest_endpoints filter." });
+      const count3 = (users.match(/"slug"\s*:/g) || []).length;
+      issues.push({ severity: "medium", text: "The WordPress REST API lists user accounts to anyone (at least " + count3 + "). Login names are half of what a password-guessing attack needs.", action: "Block /wp-json/wp/v2/users for visitors who are not logged in, with a security plugin or a rest_endpoints filter." });
     }
-    if (/XML-RPC server accepts POST requests only/i.test(await probe(ctx, "/xmlrpc.php"))) {
+    if (/XML-RPC server accepts POST requests only/i.test(await probe(ctx, "/xmlrpc.php", { statuses: [405, 200] }))) {
       issues.push({ severity: "low", text: "xmlrpc.php is enabled. It allows many password guesses in one request and is rarely needed.", action: "Disable XML-RPC unless you use the mobile app or Jetpack, or block /xmlrpc.php at the web server." });
     }
-    if (/WordPress/i.test(await probe(ctx, "/readme.html"))) {
+    if (/<title>\s*WordPress\s*(&#8250;|&rsaquo;|\u203a)\s*ReadMe/i.test(await probe(ctx, "/readme.html"))) {
       issues.push({ severity: "low", text: "/readme.html from the WordPress package is public.", action: "Delete readme.html and license.txt from the web root, or block them." });
     }
   }
@@ -2763,7 +2770,7 @@ async function cms(ctx) {
       }
     }
   }
-  const note = active ? [] : ["Platform-specific paths were not requested. Tick the permission box and run a standard scan to check them."];
+  const note = active || kind === "shopify" ? [] : ["Platform-specific paths were not requested. Tick the permission box and run a standard scan to check them."];
   return fromIssues(issues, name + " was recognised and no platform-specific exposure was found.", { evidence: note, data: { cms: kind, generator, probed: active } });
 }
 var TRACKERS = ["google-analytics.com", "doubleclick.net", "googlesyndication.com", "googleadservices.com", "facebook.net", "facebook.com", "hotjar.com", "clarity.ms", "tiktok.com", "licdn.com", "criteo.com", "criteo.net", "taboola.com", "outbrain.com", "bing.com", "ads-twitter.com", "segment.com", "segment.io", "mixpanel.com", "amplitude.com", "hubspot.com", "hs-analytics.net", "fullstory.com", "mouseflow.com", "yandex.ru", "pinterest.com", "snapchat.com", "sc-static.net", "adnxs.com", "quantserve.com", "scorecardresearch.com"];
@@ -2795,7 +2802,7 @@ async function consent(ctx) {
   }
   return warn("low", plural(found.length, "tracker loads", "trackers load") + " and no consent tool was recognised. Visitors in the EU and the UK must be asked first.", {
     evidence,
-    actions: ["Find out whether you have visitors in the EU or UK. If so, add a consent tool and make the tags wait for it.", "Remove trackers nobody uses any more. Each one can read everything on the page."],
+    actions: ["If you have visitors in the EU or UK, add a consent tool and make the tags wait for it.", "Remove trackers nobody uses any more. Each one can read everything on the page."],
     refs
   });
 }
@@ -2960,7 +2967,8 @@ function buildSarif(report) {
           informationUri: "https://github.com/SpinettaInc/hotaru",
           rules: found.map((r) => ({
             id: r.id,
-            name: r.title,
+            // SARIF wants an identifier here: headers.csp becomes HeadersCsp.
+            name: r.id.split(/[.-]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(""),
             shortDescription: { text: r.title },
             help: { text: r.actions.map((a, i) => i + 1 + ". " + a).join("\n") || r.summary },
             ...r.refs[0] ? { helpUri: r.refs[0] } : {},
@@ -2974,7 +2982,6 @@ function buildSarif(report) {
         ruleId: r.id,
         level: sarifLevel(r),
         message: { text: [r.summary].concat(r.evidence.slice(0, 10)).join("\n") },
-        // A website has no files and lines, so every finding points at the scanned address.
         locations: [{ physicalLocation: { artifactLocation: { uri: report.target.url } } }],
         partialFingerprints: { hotaruCheck: r.id + "@" + report.target.host },
         properties: { severity: r.severity, status: r.status, category: r.category }
@@ -3077,20 +3084,21 @@ function compareReports(before, after) {
   }
   const inventory3 = (report) => {
     const r = report.results.find((x) => x.id === "scripts.inventory");
-    return new Map((r && r.data && r.data.scripts || []).filter((s) => s.party !== "inline").map((s) => [s.source, s.sha256]));
+    const scripts = r && r.data && r.data.scripts;
+    return Array.isArray(scripts) ? new Map(scripts.filter((s) => s.party !== "inline").map((s) => [s.source, s.sha256])) : null;
   };
-  const a = inventory3(before);
-  const b = inventory3(after);
-  if (a.size && b.size) {
-    for (const [src, hash] of b) {
-      if (!a.has(src)) {
+  const beforeScripts = inventory3(before);
+  const afterScripts = inventory3(after);
+  if (beforeScripts && afterScripts) {
+    for (const [src, hash] of afterScripts) {
+      if (!beforeScripts.has(src)) {
         out.scripts.added.push(src);
-      } else if (hash && a.get(src) && hash !== a.get(src)) {
+      } else if (hash && beforeScripts.get(src) && hash !== beforeScripts.get(src)) {
         out.scripts.changed.push(src);
       }
     }
-    for (const src of a.keys()) {
-      if (!b.has(src)) {
+    for (const src of beforeScripts.keys()) {
+      if (!afterScripts.has(src)) {
         out.scripts.removed.push(src);
       }
     }
@@ -3174,6 +3182,7 @@ async function encodeShare(report) {
   }
   throw new Error("This report is too large for a link. Send the JSON or PDF file.");
 }
+var count2 = (v) => Number.isFinite(Number(v)) && Number(v) > 0 ? Math.min(Math.round(Number(v)), 1e9) : 0;
 var str = (v, max = 2e3) => typeof v === "string" ? v.slice(0, max) : "";
 var list = (v, max, each) => Array.isArray(v) ? v.slice(0, max).map((x) => str(x, each)).filter(Boolean) : [];
 async function decodeShare(fragment, checks, finalize) {
@@ -3206,7 +3215,7 @@ async function decodeShare(fragment, checks, finalize) {
     const check = Array.isArray(row) ? known.get(row[0]) : null;
     const status = STATUSES[row && row[1]];
     const severity = SEVERITIES[row && row[2]];
-    if (!check || !status || !severity) {
+    if (!check || !status || !severity || results.some((r) => r.id === check.id)) {
       continue;
     }
     results.push({
@@ -3237,8 +3246,8 @@ async function decodeShare(fragment, checks, finalize) {
     cancelled: data.x === 1,
     startedAt: date(data.s),
     finishedAt: date(data.f),
-    durationMs: Number(data.d) > 0 ? Number(data.d) : 0,
-    requests: Number(data.q) > 0 ? Math.round(Number(data.q)) : 0,
+    durationMs: count2(data.d),
+    requests: count2(data.q),
     results,
     shared: true
   });
@@ -3609,18 +3618,18 @@ function logo(pdf, x, y, size) {
 }
 function verdict(report) {
   const c = report.score.counts;
-  const n = (count2, word) => count2 + " " + word + (count2 === 1 ? "" : "s");
+  const n = (count3, word) => count3 + " " + word + (count3 === 1 ? "" : "s");
   if (report.score.score === null) {
     return "No checks could be counted in this scan.";
   }
   if (c.critical) {
-    return n(c.critical, "critical finding") + " to deal with now.";
+    return n(c.critical, "critical finding") + " to fix immediately.";
   }
   if (c.high) {
     return n(c.high, "high-severity finding") + " to fix first.";
   }
   if (c.medium + c.low) {
-    return "Nothing serious. " + n(c.medium + c.low, "smaller finding") + " to tidy up.";
+    return "No critical or high findings. " + n(c.medium + c.low, "medium or low finding") + " to review.";
   }
   return "Nothing to fix in the checks that ran.";
 }
@@ -3889,6 +3898,9 @@ function reportFileName(report, extension) {
 // src/web/collect.js
 var SELF_ATTRIBUTE = "data-hotaru";
 var extensionCookies = null;
+function setExtensionCookies(list2) {
+  extensionCookies = Array.isArray(list2) ? list2 : null;
+}
 var NON_SCRIPT_TYPE = /json|template|html|importmap|speculationrules|x-|text\/plain/i;
 var CARD_FIELD = /card.?num|cc.?num|ccnum|cardnumber|cvv|cvc|card.?code|security.?code/i;
 function abs(url, base) {
@@ -4171,7 +4183,7 @@ var CONSENT_TOOLS = [
   ["Termly", (w) => w.Termly],
   ["a TCF consent tool", (w) => typeof w.__tcfapi === "function"]
 ];
-var CONSENT_STORED = /^(OptanonAlertBoxClosed|OptanonConsent|CookieConsent|cookieyes-consent|euconsent-v2|_iub_cs-|cmplz_|didomi_token|klaro|cookie_consent|cookieconsent_status|osano_consentmanager|termly|uc_user_interaction)/i;
+var CONSENT_STORED = /^(OptanonAlertBoxClosed|CookieConsent|euconsent-v2|_iub_cs-|cmplz_|didomi_token|klaro|cookie_consent|cookieconsent_status|osano_consentmanager|termly|uc_user_interaction)/i;
 async function readPlatform(win, snap) {
   const doc = win.document;
   const out = { serviceWorkers: [], cacheNames: 0, generator: "", cms: null, consent: { cmp: null, decided: false } };
@@ -4268,17 +4280,8 @@ async function collectPage(win, net, onProgress) {
     }
   }
   snap.cookies = await readCookies(win);
-  if (win.__hotaruExtension && Array.isArray(win.__hotaruExtension.cookies)) {
-    extensionCookies = win.__hotaruExtension.cookies;
-    try {
-      delete win.__hotaruExtension;
-    } catch (e) {
-      win.__hotaruExtension = void 0;
-    }
-  }
-  const fromExtension = extensionCookies;
-  if (fromExtension) {
-    snap.cookies = fromExtension.slice(0, 300).map((c) => ({ name: String(c.name || ""), httpOnly: c.httpOnly === true, secure: c.secure === true, sameSite: typeof c.sameSite === "string" ? c.sameSite.toLowerCase().replace("no_restriction", "none") : null }));
+  if (extensionCookies) {
+    snap.cookies = extensionCookies.slice(0, 300).map((c) => ({ name: String(c.name || ""), httpOnly: c.httpOnly === true, secure: c.secure === true, sameSite: typeof c.sameSite === "string" ? c.sameSite.toLowerCase().replace("no_restriction", "none") : null }));
     snap.cookiesComplete = true;
   }
   Object.assign(snap, await readPlatform(win, snap));
@@ -4528,6 +4531,7 @@ function downloadSarif(report, win = window) {
 function downloadCsv(report, win = window) {
   download(win, "\uFEFF" + buildCsv(report), reportFileName(report, "csv"), "text/csv");
 }
+var DEFAULT_VIEWER = "https://hotaru.spinetta.tech/";
 async function shareLink(report, baseUrl) {
   return String(baseUrl).split("#")[0] + "#" + await encodeShare(report);
 }
@@ -4536,29 +4540,29 @@ function reportFromLink(fragment) {
 }
 
 // src/web/ui.css
-var ui_default = '/* Scanner interface. Shared by the web app and the on-page panel (inside a shadow root). */\n\n.ht-root {\n    --ht-bg: #0a0f1f;\n    --ht-panel: #111830;\n    --ht-line: #26304d;\n    --ht-ink: #eef1f8;\n    --ht-muted: #9aa5c0;\n    --ht-glow: #d8f25c;\n    --ht-good: #3ecf8e;\n    --ht-mid: #f5b83d;\n    --ht-bad: #ff6b5e;\n    --ht-info: #6ea8ff;\n\n    color: var(--ht-ink);\n    font: 16px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;\n    text-align: left;\n}\n\n.ht-root *,\n.ht-root *::before,\n.ht-root *::after {\n    box-sizing: border-box;\n}\n\n.ht-root h3 {\n    margin: 32px 0 12px;\n    font-size: 20px;\n    line-height: 1.25;\n}\n\n.ht-root h4 {\n    margin: 24px 0 8px;\n    font-size: 15px;\n    color: var(--ht-muted);\n    text-transform: uppercase;\n    letter-spacing: 0.06em;\n}\n\n.ht-root h5 {\n    margin: 12px 0 4px;\n    font-size: 13px;\n    color: var(--ht-muted);\n}\n\n.ht-root p {\n    margin: 0 0 8px;\n}\n\n.ht-root a {\n    color: var(--ht-glow);\n}\n\n.ht-muted {\n    color: var(--ht-muted);\n    font-size: 0.875em;\n}\n\n/* Form */\n\n.ht-row {\n    display: flex;\n    gap: 10px;\n}\n\n.ht-input {\n    flex: 1;\n    min-width: 0;\n    padding: 16px 18px;\n    font: inherit;\n    font-size: 18px;\n    color: var(--ht-ink);\n    background: var(--ht-bg);\n    border: 1px solid var(--ht-line);\n    border-radius: 12px;\n}\n\n.ht-input:focus-visible,\n.ht-btn:focus-visible,\n.ht-root summary:focus-visible,\n.ht-root input:focus-visible {\n    outline: 2px solid var(--ht-glow);\n    outline-offset: 2px;\n}\n\n.ht-btn {\n    padding: 12px 18px;\n    font: inherit;\n    font-weight: 600;\n    color: var(--ht-ink);\n    background: transparent;\n    border: 1px solid var(--ht-line);\n    border-radius: 12px;\n    cursor: pointer;\n}\n\n.ht-btn:hover {\n    border-color: var(--ht-muted);\n}\n\n.ht-btn:disabled {\n    opacity: 0.5;\n    cursor: default;\n}\n\n.ht-btn-primary,\n.ht-root a.ht-btn-primary {\n    color: #10140a;\n    background: var(--ht-glow);\n    border-color: var(--ht-glow);\n}\n\n.ht-btn-primary:hover {\n    filter: brightness(1.08);\n    border-color: var(--ht-glow);\n}\n\n.ht-btn-wide {\n    width: 100%;\n    margin-top: 16px;\n    padding: 16px;\n    font-size: 18px;\n}\n\n.ht-error {\n    min-height: 1.2em;\n    margin: 8px 0 0;\n    color: var(--ht-bad);\n    font-size: 14px;\n}\n\n.ht-choices {\n    display: grid;\n    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));\n    gap: 10px;\n    margin: 12px 0 16px;\n    padding: 0;\n    border: 0;\n}\n\n.ht-choices legend {\n    padding: 0;\n    margin-bottom: 8px;\n    font-weight: 600;\n}\n\n.ht-choice {\n    display: flex;\n    gap: 10px;\n    padding: 12px 14px;\n    border: 1px solid var(--ht-line);\n    border-radius: 12px;\n    cursor: pointer;\n}\n\n.ht-choice:has(input:checked) {\n    border-color: var(--ht-glow);\n    background: rgb(216 242 92 / 6%);\n}\n\n.ht-choice span,\n.ht-check span {\n    display: block;\n}\n\n.ht-choice input,\n.ht-check input {\n    width: 18px;\n    height: 18px;\n    margin: 3px 0 0;\n    flex: none;\n    accent-color: var(--ht-glow);\n}\n\n.ht-check {\n    display: flex;\n    gap: 10px;\n    margin-top: 12px;\n    cursor: pointer;\n}\n\n.ht-quick .ht-check {\n    opacity: 0.45;\n    cursor: default;\n}\n\n.ht-check span span {\n    display: inline;\n}\n\n/* Progress */\n\n.ht-bar {\n    display: block;\n    height: 8px;\n    overflow: hidden;\n    background: var(--ht-line);\n    border-radius: 99px;\n}\n\n.ht-bar-big {\n    height: 12px;\n    margin: 12px 0;\n}\n\n.ht-bar-fill {\n    display: block;\n    height: 100%;\n    border-radius: 99px;\n    transition: width 0.3s;\n}\n\n.ht-tone-glow { background: var(--ht-glow); }\n.ht-bar-fill.ht-tone-good { background: var(--ht-good); }\n.ht-bar-fill.ht-tone-mid { background: var(--ht-mid); }\n.ht-bar-fill.ht-tone-bad { background: var(--ht-bad); }\n\n.ht-progress-text {\n    font-weight: 600;\n}\n\n.ht-checklist {\n    margin: 20px 0 0;\n    padding: 0;\n    list-style: none;\n    font-size: 14px;\n}\n\n.ht-checklist li {\n    display: flex;\n    gap: 10px;\n    align-items: baseline;\n    padding: 6px 0;\n    border-bottom: 1px solid var(--ht-line);\n}\n\n.ht-row-title {\n    flex: 1;\n}\n\n.ht-dot {\n    width: 8px;\n    height: 8px;\n    flex: none;\n    border-radius: 50%;\n    background: var(--ht-muted);\n}\n\n.ht-row-running .ht-dot { background: var(--ht-glow); animation: ht-pulse 1s infinite alternate; }\n.ht-row-pass .ht-dot { background: var(--ht-good); }\n.ht-row-warn .ht-dot { background: var(--ht-mid); }\n.ht-row-fail .ht-dot { background: var(--ht-bad); }\n.ht-row-info .ht-dot { background: var(--ht-info); }\n\n@keyframes ht-pulse {\n    to { opacity: 0.25; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n    .ht-row-running .ht-dot { animation: none; }\n    .ht-bar-fill { transition: none; }\n}\n\n/* Report */\n\n.ht-score {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 24px;\n    align-items: center;\n}\n\n.ht-ring {\n    width: 150px;\n    height: 150px;\n    flex: none;\n}\n\n.ht-ring circle {\n    fill: none;\n    stroke-width: 10;\n}\n\n.ht-ring-track { stroke: var(--ht-line); }\n\n.ht-ring-value {\n    stroke: currentcolor;\n    stroke-linecap: round;\n    transform: rotate(-90deg);\n    transform-origin: 60px 60px;\n}\n\n.ht-ring-number {\n    fill: var(--ht-ink);\n    font-size: 36px;\n    font-weight: 700;\n}\n\n.ht-tone-good { color: var(--ht-good); }\n.ht-tone-mid { color: var(--ht-mid); }\n.ht-tone-bad { color: var(--ht-bad); }\n.ht-tone-none { color: var(--ht-muted); }\n\n.ht-score-text {\n    flex: 1;\n    min-width: 220px;\n}\n\n.ht-grade {\n    font-size: 40px;\n    font-weight: 700;\n    line-height: 1.1;\n}\n\n.ht-partial {\n    display: inline-block;\n    margin-left: 12px;\n    padding: 3px 10px;\n    font-size: 13px;\n    font-weight: 600;\n    color: var(--ht-muted);\n    border: 1px solid var(--ht-line);\n    border-radius: 99px;\n    vertical-align: middle;\n}\n\n.ht-target {\n    font-size: 18px;\n    overflow-wrap: anywhere;\n}\n\n.ht-counts {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 6px;\n}\n\n.ht-count,\n.ht-pill {\n    display: inline-block;\n    padding: 2px 9px;\n    font-size: 12px;\n    font-weight: 700;\n    line-height: 1.6;\n    text-transform: uppercase;\n    letter-spacing: 0.04em;\n    color: var(--ht-muted);\n    border: 1px solid var(--ht-line);\n    border-radius: 99px;\n    white-space: nowrap;\n}\n\n.ht-sev-critical { color: #fff; background: #b3202c; border-color: #b3202c; }\n.ht-sev-high { color: #1a0906; background: var(--ht-bad); border-color: var(--ht-bad); }\n.ht-sev-medium { color: #1c1403; background: var(--ht-mid); border-color: var(--ht-mid); }\n.ht-sev-low { color: #06132b; background: var(--ht-info); border-color: var(--ht-info); }\n.ht-pill-fail { color: var(--ht-bad); border-color: var(--ht-bad); }\n.ht-pill-warn { color: var(--ht-mid); border-color: var(--ht-mid); }\n.ht-pill-pass { color: var(--ht-good); border-color: var(--ht-good); }\n.ht-pill-info { color: var(--ht-info); border-color: var(--ht-info); }\n\n.ht-note {\n    margin: 16px 0 0;\n    padding: 12px 14px;\n    font-size: 14px;\n    border: 1px solid var(--ht-line);\n    border-left: 3px solid var(--ht-info);\n    border-radius: 8px;\n}\n\n.ht-note-bad {\n    border-left-color: var(--ht-bad);\n}\n\n.ht-buttons {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 10px;\n    margin-top: 20px;\n}\n\n.ht-top {\n    margin: 0;\n    padding-left: 22px;\n}\n\n.ht-top li {\n    margin-bottom: 12px;\n}\n\n.ht-top-action {\n    display: block;\n    color: var(--ht-muted);\n    font-size: 14px;\n}\n\n.ht-area {\n    display: grid;\n    grid-template-columns: minmax(120px, 240px) 1fr 40px;\n    gap: 12px;\n    align-items: center;\n    padding: 5px 0;\n    font-size: 14px;\n}\n\n.ht-area-score {\n    font-weight: 700;\n    text-align: right;\n}\n\n.ht-finding {\n    margin-bottom: 6px;\n    border: 1px solid var(--ht-line);\n    border-radius: 10px;\n    background: var(--ht-panel);\n}\n\n.ht-finding summary {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 8px;\n    align-items: center;\n    padding: 10px 14px;\n    cursor: pointer;\n    list-style: none;\n}\n\n.ht-finding summary::-webkit-details-marker {\n    display: none;\n}\n\n.ht-finding-title {\n    flex: 1;\n    min-width: 160px;\n    font-weight: 600;\n}\n\n.ht-finding.ht-skip,\n.ht-finding.ht-info {\n    background: transparent;\n}\n\n.ht-finding.ht-skip .ht-finding-title {\n    color: var(--ht-muted);\n    font-weight: 400;\n}\n\n.ht-finding-body {\n    padding: 0 14px 12px;\n    font-size: 15px;\n    overflow-wrap: anywhere;\n}\n\n.ht-evidence {\n    margin: 0 0 8px;\n    padding: 10px 12px;\n    list-style: none;\n    font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n    color: var(--ht-muted);\n    background: var(--ht-bg);\n    border-radius: 8px;\n    white-space: pre-wrap;\n}\n\n.ht-actions {\n    margin: 0 0 8px;\n    padding-left: 22px;\n}\n\n.ht-actions li {\n    margin-bottom: 4px;\n}\n\n.ht-refs {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 12px;\n    font-size: 13px;\n}\n\n@media (max-width: 520px) {\n    .ht-row { flex-direction: column; }\n    .ht-ring { width: 110px; height: 110px; }\n    .ht-grade { font-size: 30px; }\n    .ht-area { grid-template-columns: 1fr 70px 34px; }\n}\n\n/* Export, share and compare */\n\n.ht-btn-small {\n    padding: 7px 12px;\n    font-size: 14px;\n    font-weight: 500;\n}\n\n.ht-buttons-small {\n    margin-top: 10px;\n    gap: 8px;\n}\n\n.ht-file-label {\n    position: relative;\n}\n\n.ht-file {\n    position: absolute;\n    width: 1px;\n    height: 1px;\n    opacity: 0;\n}\n\n.ht-file-label:focus-within {\n    outline: 2px solid var(--ht-glow);\n    outline-offset: 2px;\n}\n\n.ht-message {\n    min-height: 1.2em;\n    margin-top: 10px;\n}\n\n.ht-compare {\n    margin-top: 12px;\n    padding: 16px 18px;\n    border: 1px solid var(--ht-line);\n    border-radius: 12px;\n}\n\n.ht-root .ht-compare h3 {\n    margin-top: 0;\n}\n\n.ht-compare-score {\n    font-size: 22px;\n    font-weight: 700;\n}\n\n.ht-compare-list {\n    margin: 0 0 10px;\n    padding: 0;\n    list-style: none;\n}\n\n.ht-compare-list li {\n    margin-bottom: 6px;\n}\n\n/* Print: the report alone, dark on white, every finding open. */\n\n@media print {\n    html.ht-printing,\n    html.ht-printing body {\n        background: #fff !important;\n    }\n\n    html.ht-printing body * {\n        visibility: hidden;\n    }\n\n    html.ht-printing .ht-report,\n    html.ht-printing .ht-report * {\n        visibility: visible;\n    }\n\n    html.ht-printing .ht-report {\n        --ht-bg: #fff;\n        --ht-panel: #fff;\n        --ht-line: #d9dee8;\n        --ht-ink: #141826;\n        --ht-muted: #5b6478;\n        --ht-glow: #2f5fd0;\n\n        position: absolute;\n        top: 0;\n        left: 0;\n        width: 100%;\n        color: var(--ht-ink);\n        background: #fff;\n    }\n\n    html.ht-printing .ht-buttons,\n    html.ht-printing .ht-message {\n        display: none;\n    }\n\n    html.ht-printing .ht-finding {\n        break-inside: avoid;\n    }\n}\n';
+var ui_default = '/* Scanner interface. Shared by the web app and the on-page panel (inside a shadow root). */\n\n.ht-root {\n    --ht-bg: #0a0f1f;\n    --ht-panel: #111830;\n    --ht-line: #26304d;\n    --ht-ink: #eef1f8;\n    --ht-muted: #9aa5c0;\n    --ht-glow: #d8f25c;\n    --ht-good: #3ecf8e;\n    --ht-mid: #f5b83d;\n    --ht-bad: #ff6b5e;\n    --ht-info: #6ea8ff;\n\n    color: var(--ht-ink);\n    font: 16px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;\n    text-align: left;\n}\n\n.ht-root *,\n.ht-root *::before,\n.ht-root *::after {\n    box-sizing: border-box;\n}\n\n.ht-root h3 {\n    margin: 32px 0 12px;\n    font-size: 20px;\n    line-height: 1.25;\n}\n\n.ht-root h4 {\n    margin: 24px 0 8px;\n    font-size: 15px;\n    color: var(--ht-muted);\n    text-transform: uppercase;\n    letter-spacing: 0.06em;\n}\n\n.ht-root h5 {\n    margin: 12px 0 4px;\n    font-size: 13px;\n    color: var(--ht-muted);\n}\n\n.ht-root p {\n    margin: 0 0 8px;\n}\n\n.ht-root a {\n    color: var(--ht-glow);\n}\n\n.ht-muted {\n    color: var(--ht-muted);\n    font-size: 0.875em;\n}\n\n/* Form */\n\n.ht-row {\n    display: flex;\n    gap: 10px;\n}\n\n.ht-input {\n    flex: 1;\n    min-width: 0;\n    padding: 16px 18px;\n    font: inherit;\n    font-size: 18px;\n    color: var(--ht-ink);\n    background: var(--ht-bg);\n    border: 1px solid var(--ht-line);\n    border-radius: 12px;\n}\n\n.ht-input:focus-visible,\n.ht-btn:focus-visible,\n.ht-root summary:focus-visible,\n.ht-root input:focus-visible {\n    outline: 2px solid var(--ht-glow);\n    outline-offset: 2px;\n}\n\n.ht-btn {\n    padding: 12px 18px;\n    font: inherit;\n    font-weight: 600;\n    color: var(--ht-ink);\n    background: transparent;\n    border: 1px solid var(--ht-line);\n    border-radius: 12px;\n    cursor: pointer;\n}\n\n.ht-btn:hover {\n    border-color: var(--ht-muted);\n}\n\n.ht-btn:disabled {\n    opacity: 0.5;\n    cursor: default;\n}\n\n.ht-btn-primary,\n.ht-root a.ht-btn-primary {\n    color: #10140a;\n    background: var(--ht-glow);\n    border-color: var(--ht-glow);\n}\n\n.ht-btn-primary:hover {\n    filter: brightness(1.08);\n    border-color: var(--ht-glow);\n}\n\n.ht-btn-wide {\n    width: 100%;\n    margin-top: 16px;\n    padding: 16px;\n    font-size: 18px;\n}\n\n.ht-error {\n    min-height: 1.2em;\n    margin: 8px 0 0;\n    color: var(--ht-bad);\n    font-size: 14px;\n}\n\n.ht-choices {\n    display: grid;\n    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));\n    gap: 10px;\n    margin: 12px 0 16px;\n    padding: 0;\n    border: 0;\n}\n\n.ht-choices legend {\n    padding: 0;\n    margin-bottom: 8px;\n    font-weight: 600;\n}\n\n.ht-choice {\n    display: flex;\n    gap: 10px;\n    padding: 12px 14px;\n    border: 1px solid var(--ht-line);\n    border-radius: 12px;\n    cursor: pointer;\n}\n\n.ht-choice:has(input:checked) {\n    border-color: var(--ht-glow);\n    background: rgb(216 242 92 / 6%);\n}\n\n.ht-choice span,\n.ht-check span {\n    display: block;\n}\n\n.ht-choice input,\n.ht-check input {\n    width: 18px;\n    height: 18px;\n    margin: 3px 0 0;\n    flex: none;\n    accent-color: var(--ht-glow);\n}\n\n.ht-check {\n    display: flex;\n    gap: 10px;\n    margin-top: 12px;\n    cursor: pointer;\n}\n\n.ht-quick .ht-check {\n    opacity: 0.45;\n    cursor: default;\n}\n\n.ht-check span span {\n    display: inline;\n}\n\n/* Progress */\n\n.ht-bar {\n    display: block;\n    height: 8px;\n    overflow: hidden;\n    background: var(--ht-line);\n    border-radius: 99px;\n}\n\n.ht-bar-big {\n    height: 12px;\n    margin: 12px 0;\n}\n\n.ht-bar-fill {\n    display: block;\n    height: 100%;\n    border-radius: 99px;\n    transition: width 0.3s;\n}\n\n.ht-tone-glow { background: var(--ht-glow); }\n.ht-bar-fill.ht-tone-good { background: var(--ht-good); }\n.ht-bar-fill.ht-tone-mid { background: var(--ht-mid); }\n.ht-bar-fill.ht-tone-bad { background: var(--ht-bad); }\n\n.ht-progress-text {\n    font-weight: 600;\n}\n\n.ht-checklist {\n    margin: 20px 0 0;\n    padding: 0;\n    list-style: none;\n    font-size: 14px;\n}\n\n.ht-checklist li {\n    display: flex;\n    gap: 10px;\n    align-items: baseline;\n    padding: 6px 0;\n    border-bottom: 1px solid var(--ht-line);\n}\n\n.ht-row-title {\n    flex: 1;\n}\n\n.ht-dot {\n    width: 8px;\n    height: 8px;\n    flex: none;\n    border-radius: 50%;\n    background: var(--ht-muted);\n}\n\n.ht-row-running .ht-dot { background: var(--ht-glow); animation: ht-pulse 1s infinite alternate; }\n.ht-row-pass .ht-dot { background: var(--ht-good); }\n.ht-row-warn .ht-dot { background: var(--ht-mid); }\n.ht-row-fail .ht-dot { background: var(--ht-bad); }\n.ht-row-info .ht-dot { background: var(--ht-info); }\n\n@keyframes ht-pulse {\n    to { opacity: 0.25; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n    .ht-row-running .ht-dot { animation: none; }\n    .ht-bar-fill { transition: none; }\n}\n\n/* Report */\n\n.ht-score {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 24px;\n    align-items: center;\n}\n\n.ht-ring {\n    width: 150px;\n    height: 150px;\n    flex: none;\n}\n\n.ht-ring circle {\n    fill: none;\n    stroke-width: 10;\n}\n\n.ht-ring-track { stroke: var(--ht-line); }\n\n.ht-ring-value {\n    stroke: currentcolor;\n    stroke-linecap: round;\n    transform: rotate(-90deg);\n    transform-origin: 60px 60px;\n}\n\n.ht-ring-number {\n    fill: var(--ht-ink);\n    font-size: 36px;\n    font-weight: 700;\n}\n\n.ht-tone-good { color: var(--ht-good); }\n.ht-tone-mid { color: var(--ht-mid); }\n.ht-tone-bad { color: var(--ht-bad); }\n.ht-tone-none { color: var(--ht-muted); }\n\n.ht-score-text {\n    flex: 1;\n    min-width: 220px;\n}\n\n.ht-grade {\n    font-size: 40px;\n    font-weight: 700;\n    line-height: 1.1;\n}\n\n.ht-partial {\n    display: inline-block;\n    margin-left: 12px;\n    padding: 3px 10px;\n    font-size: 13px;\n    font-weight: 600;\n    color: var(--ht-muted);\n    border: 1px solid var(--ht-line);\n    border-radius: 99px;\n    vertical-align: middle;\n}\n\n.ht-target {\n    font-size: 18px;\n    overflow-wrap: anywhere;\n}\n\n.ht-counts {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 6px;\n}\n\n.ht-count,\n.ht-pill {\n    display: inline-block;\n    padding: 2px 9px;\n    font-size: 12px;\n    font-weight: 700;\n    line-height: 1.6;\n    text-transform: uppercase;\n    letter-spacing: 0.04em;\n    color: var(--ht-muted);\n    border: 1px solid var(--ht-line);\n    border-radius: 99px;\n    white-space: nowrap;\n}\n\n.ht-sev-critical { color: #fff; background: #b3202c; border-color: #b3202c; }\n.ht-sev-high { color: #1a0906; background: var(--ht-bad); border-color: var(--ht-bad); }\n.ht-sev-medium { color: #1c1403; background: var(--ht-mid); border-color: var(--ht-mid); }\n.ht-sev-low { color: #06132b; background: var(--ht-info); border-color: var(--ht-info); }\n.ht-pill-fail { color: var(--ht-bad); border-color: var(--ht-bad); }\n.ht-pill-warn { color: var(--ht-mid); border-color: var(--ht-mid); }\n.ht-pill-pass { color: var(--ht-good); border-color: var(--ht-good); }\n.ht-pill-info { color: var(--ht-info); border-color: var(--ht-info); }\n\n.ht-note {\n    margin: 16px 0 0;\n    padding: 12px 14px;\n    font-size: 14px;\n    border: 1px solid var(--ht-line);\n    border-left: 3px solid var(--ht-info);\n    border-radius: 8px;\n}\n\n.ht-note-bad {\n    border-left-color: var(--ht-bad);\n}\n\n.ht-buttons {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 10px;\n    margin-top: 20px;\n}\n\n.ht-top {\n    margin: 0;\n    padding-left: 22px;\n}\n\n.ht-top li {\n    margin-bottom: 12px;\n}\n\n.ht-top-action {\n    display: block;\n    color: var(--ht-muted);\n    font-size: 14px;\n}\n\n.ht-area {\n    display: grid;\n    grid-template-columns: minmax(120px, 240px) 1fr 40px;\n    gap: 12px;\n    align-items: center;\n    padding: 5px 0;\n    font-size: 14px;\n}\n\n.ht-area-score {\n    font-weight: 700;\n    text-align: right;\n}\n\n.ht-finding {\n    margin-bottom: 6px;\n    border: 1px solid var(--ht-line);\n    border-radius: 10px;\n    background: var(--ht-panel);\n}\n\n.ht-finding summary {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 8px;\n    align-items: center;\n    padding: 10px 14px;\n    cursor: pointer;\n    list-style: none;\n}\n\n.ht-finding summary::-webkit-details-marker {\n    display: none;\n}\n\n.ht-finding-title {\n    flex: 1;\n    min-width: 160px;\n    font-weight: 600;\n}\n\n.ht-finding.ht-skip,\n.ht-finding.ht-info {\n    background: transparent;\n}\n\n.ht-finding.ht-skip .ht-finding-title {\n    color: var(--ht-muted);\n    font-weight: 400;\n}\n\n.ht-finding-body {\n    padding: 0 14px 12px;\n    font-size: 15px;\n    overflow-wrap: anywhere;\n}\n\n.ht-evidence {\n    margin: 0 0 8px;\n    padding: 10px 12px;\n    list-style: none;\n    font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n    color: var(--ht-muted);\n    background: var(--ht-bg);\n    border-radius: 8px;\n    white-space: pre-wrap;\n}\n\n.ht-actions {\n    margin: 0 0 8px;\n    padding-left: 22px;\n}\n\n.ht-actions li {\n    margin-bottom: 4px;\n}\n\n.ht-refs {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 12px;\n    font-size: 13px;\n}\n\n@media (max-width: 520px) {\n    .ht-row { flex-direction: column; }\n    .ht-ring { width: 110px; height: 110px; }\n    .ht-grade { font-size: 30px; }\n    .ht-area { grid-template-columns: 1fr 70px 34px; }\n}\n\n/* Export, share and compare */\n\n.ht-btn-small {\n    padding: 7px 12px;\n    font-size: 14px;\n    font-weight: 500;\n}\n\n.ht-buttons-small {\n    margin-top: 10px;\n    gap: 8px;\n}\n\n.ht-file-label {\n    position: relative;\n}\n\n.ht-file {\n    position: absolute;\n    width: 1px;\n    height: 1px;\n    opacity: 0;\n}\n\n.ht-file-label:focus-within {\n    outline: 2px solid var(--ht-glow);\n    outline-offset: 2px;\n}\n\n.ht-message {\n    min-height: 1.2em;\n    margin-top: 10px;\n}\n\n.ht-compare {\n    margin-top: 12px;\n    padding: 16px 18px;\n    border: 1px solid var(--ht-line);\n    border-radius: 12px;\n}\n\n.ht-root .ht-compare h3 {\n    margin-top: 0;\n}\n\n.ht-compare-score {\n    font-size: 22px;\n    font-weight: 700;\n}\n\n.ht-compare-list {\n    margin: 0 0 10px;\n    padding: 0;\n    list-style: none;\n}\n\n.ht-compare-list li {\n    margin-bottom: 6px;\n}\n\n/* Print: the report alone, dark on white, every finding open. The script moves it into .ht-print-host first. */\n\n@media print {\n    html.ht-printing,\n    html.ht-printing body {\n        background: #fff !important;\n    }\n\n    html.ht-printing body > :not(.ht-print-host) {\n        display: none !important;\n    }\n\n    html.ht-printing .ht-print-host {\n        --ht-bg: #fff;\n        --ht-panel: #fff;\n        --ht-line: #d9dee8;\n        --ht-ink: #141826;\n        --ht-muted: #5b6478;\n        --ht-glow: #2f5fd0;\n\n        color: var(--ht-ink);\n        background: #fff;\n    }\n\n    html.ht-printing .ht-buttons,\n    html.ht-printing .ht-message {\n        display: none;\n    }\n\n    html.ht-printing .ht-finding {\n        break-inside: avoid;\n    }\n}\n';
 
 // src/web/i18n.js
 var JA = {
   "Fail": "\u4E0D\u5408\u683C",
-  "Warning": "\u6CE8\u610F",
+  "Warning": "\u8B66\u544A",
   "Pass": "\u5408\u683C",
   "Info": "\u60C5\u5831",
   "Not checked": "\u672A\u5B9F\u65BD",
   "Error": "\u30A8\u30E9\u30FC",
-  "critical": "\u7DCA\u6025",
+  "critical": "\u91CD\u5927",
   "high": "\u9AD8",
   "medium": "\u4E2D",
   "low": "\u4F4E",
   "Grade {grade}": "\u8A55\u4FA1 {grade}",
-  "partial: {n}% of checks": "\u4E00\u90E8\u306E\u307F\uFF1A\u5168\u9805\u76EE\u306E{n}%",
-  "{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.": "{counted}\u9805\u76EE\u3092\u63A1\u70B9\uFF08\u5168\u9805\u76EE\u306E{coverage}%\uFF09\u3002\u30EA\u30AF\u30A8\u30B9\u30C8{requests}\u4EF6\u3001{seconds}\u79D2\u3002\u3059\u3079\u3066\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u304B\u3089\u9001\u4FE1\u3057\u307E\u3057\u305F\u3002",
+  "partial: {n}% of checks": "\u4E00\u90E8\u306E\u307F\uFF08\u5168\u9805\u76EE\u306E{n}%\uFF09",
+  "{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.": "{counted}\u9805\u76EE\u3092\u96C6\u8A08\uFF08\u5168\u4F53\u306E{coverage}%\uFF09\u3002\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u304B\u3089{requests}\u4EF6\u306E\u30EA\u30AF\u30A8\u30B9\u30C8\u3092{seconds}\u79D2\u3067\u9001\u4FE1\u3057\u307E\u3057\u305F\u3002",
   "The scan was cancelled, so this report is partial.": "\u8A3A\u65AD\u3092\u9014\u4E2D\u3067\u6B62\u3081\u305F\u305F\u3081\u3001\u3053\u306E\u30EC\u30DD\u30FC\u30C8\u306F\u4E00\u90E8\u306E\u307F\u3067\u3059\u3002",
-  "This is the outside view: DNS, email, certificates and public services. A browser cannot read another site's headers, scripts or cookies. ": "\u5916\u304B\u3089\u898B\u3048\u308B\u7BC4\u56F2\uFF08DNS\u3001\u30E1\u30FC\u30EB\u3001\u8A3C\u660E\u66F8\u3001\u516C\u958B\u30B5\u30FC\u30D3\u30B9\uFF09\u306E\u8A3A\u65AD\u3067\u3059\u3002\u30D6\u30E9\u30A6\u30B6\u306F\u5225\u306E\u30B5\u30A4\u30C8\u306E\u30D8\u30C3\u30C0\u30FC\u3001\u30B9\u30AF\u30EA\u30D7\u30C8\u3001Cookie\u3092\u8AAD\u3081\u307E\u305B\u3093\u3002",
-  "Scan from inside the site": "\u30B5\u30A4\u30C8\u306E\u4E2D\u304B\u3089\u8A3A\u65AD\u3059\u308B",
-  " to check the rest.": "\u3068\u3001\u6B8B\u308A\u306E\u9805\u76EE\u3082\u78BA\u8A8D\u3067\u304D\u307E\u3059\u3002",
-  "This report was opened from a link. It was not produced by a scan in this browser, and the link could have been edited.": "\u3053\u306E\u30EC\u30DD\u30FC\u30C8\u306F\u30EA\u30F3\u30AF\u304B\u3089\u958B\u3044\u305F\u3082\u306E\u3067\u3059\u3002\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u3067\u8A3A\u65AD\u3057\u305F\u7D50\u679C\u3067\u306F\u306A\u304F\u3001\u30EA\u30F3\u30AF\u304C\u66F8\u304D\u63DB\u3048\u3089\u308C\u3066\u3044\u308B\u53EF\u80FD\u6027\u3082\u3042\u308A\u307E\u3059\u3002",
-  "Sample report from a test site built to fail. It is not a scan of your site.": "\u554F\u984C\u3092\u542B\u3080\u3088\u3046\u306B\u4F5C\u3063\u305F\u30C6\u30B9\u30C8\u30B5\u30A4\u30C8\u306E\u30B5\u30F3\u30D7\u30EB\u30EC\u30DD\u30FC\u30C8\u3067\u3059\u3002\u3042\u306A\u305F\u306E\u30B5\u30A4\u30C8\u306E\u8A3A\u65AD\u7D50\u679C\u3067\u306F\u3042\u308A\u307E\u305B\u3093\u3002",
+  "This is the outside view: DNS, email, certificates and public services. A browser cannot read another site's headers, scripts or cookies. ": "\u5916\u304B\u3089\u898B\u3048\u308B\u7BC4\u56F2\uFF08DNS\u3001\u30E1\u30FC\u30EB\u3001\u8A3C\u660E\u66F8\u3001\u516C\u958B\u30B5\u30FC\u30D3\u30B9\uFF09\u306E\u8A3A\u65AD\u3067\u3059\u3002\u30D6\u30E9\u30A6\u30B6\u304B\u3089\u306F\u5225\u30B5\u30A4\u30C8\u306E\u30D8\u30C3\u30C0\u30FC\u3001\u30B9\u30AF\u30EA\u30D7\u30C8\u3001Cookie\u3092\u8AAD\u307F\u53D6\u308C\u307E\u305B\u3093\u3002",
+  "Scan from inside the site": "\u30B5\u30A4\u30C8\u5185\u304B\u3089\u8A3A\u65AD\u3059\u308B",
+  " to check the rest.": "\u3068\u6B8B\u308A\u306E\u9805\u76EE\u3082\u78BA\u8A8D\u3067\u304D\u307E\u3059\u3002",
+  "This report was opened from a link. It was not produced by a scan in this browser, and the link could have been edited.": "\u3053\u306E\u30EC\u30DD\u30FC\u30C8\u306F\u5171\u6709\u30EA\u30F3\u30AF\u304B\u3089\u958B\u304B\u308C\u305F\u3082\u306E\u3067\u3059\u3002\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u3067\u8A3A\u65AD\u3057\u305F\u7D50\u679C\u3067\u306F\u306A\u304F\u3001\u5185\u5BB9\u304C\u66F8\u304D\u63DB\u3048\u3089\u308C\u3066\u3044\u308B\u53EF\u80FD\u6027\u304C\u3042\u308A\u307E\u3059\u3002",
+  "Sample report from a test site built to fail. It is not a scan of your site.": "\u610F\u56F3\u7684\u306B\u554F\u984C\u3092\u542B\u3081\u305F\u30C6\u30B9\u30C8\u30B5\u30A4\u30C8\u306E\u30B5\u30F3\u30D7\u30EB\u30EC\u30DD\u30FC\u30C8\u3067\u3059\u3002\u3042\u306A\u305F\u306E\u30B5\u30A4\u30C8\u306E\u8A3A\u65AD\u7D50\u679C\u3067\u306F\u3042\u308A\u307E\u305B\u3093\u3002",
   "Download PDF report": "PDF\u30EC\u30DD\u30FC\u30C8\u3092\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9",
   "Copy fix prompt for an AI assistant": "AI\u30A2\u30B7\u30B9\u30BF\u30F3\u30C8\u7528\u306E\u4FEE\u6B63\u30D7\u30ED\u30F3\u30D7\u30C8\u3092\u30B3\u30D4\u30FC",
   "New scan": "\u65B0\u3057\u3044\u8A3A\u65AD",
@@ -4569,54 +4573,64 @@ var JA = {
   "Copy share link": "\u5171\u6709\u30EA\u30F3\u30AF\u3092\u30B3\u30D4\u30FC",
   "Compare with an earlier report": "\u4EE5\u524D\u306E\u30EC\u30DD\u30FC\u30C8\u3068\u6BD4\u8F03",
   "Copied": "\u30B3\u30D4\u30FC\u3057\u307E\u3057\u305F",
-  "Copy was blocked by the browser": "\u30D6\u30E9\u30A6\u30B6\u304C\u30B3\u30D4\u30FC\u3092\u8A31\u53EF\u3057\u307E\u305B\u3093\u3067\u3057\u305F",
+  "Copy was blocked by the browser": "\u30D6\u30E9\u30A6\u30B6\u306B\u3088\u308A\u30B3\u30D4\u30FC\u304C\u30D6\u30ED\u30C3\u30AF\u3055\u308C\u307E\u3057\u305F",
   "The link holds the whole report, including host names and paths. Send it only to people who may see them.": "\u30EA\u30F3\u30AF\u306B\u306F\u30DB\u30B9\u30C8\u540D\u3084\u30D1\u30B9\u3092\u542B\u3080\u30EC\u30DD\u30FC\u30C8\u5168\u4F53\u304C\u5165\u3063\u3066\u3044\u307E\u3059\u3002\u898B\u305B\u3066\u3088\u3044\u76F8\u624B\u306B\u3060\u3051\u9001\u3063\u3066\u304F\u3060\u3055\u3044\u3002",
   "That file is not a Hotaru JSON report.": "\u3053\u306E\u30D5\u30A1\u30A4\u30EB\u306FHotaru\u306EJSON\u30EC\u30DD\u30FC\u30C8\u3067\u306F\u3042\u308A\u307E\u305B\u3093\u3002",
-  "What to fix first": "\u512A\u5148\u3057\u3066\u76F4\u3059\u9805\u76EE",
-  "Nothing needs fixing in the checks that ran.": "\u5B9F\u65BD\u3057\u305F\u9805\u76EE\u306B\u3001\u4FEE\u6B63\u304C\u5FC5\u8981\u306A\u3082\u306E\u306F\u3042\u308A\u307E\u305B\u3093\u3002",
+  "What to fix first": "\u512A\u5148\u3057\u3066\u4FEE\u6B63\u3059\u308B\u9805\u76EE",
+  "Nothing needs fixing in the checks that ran.": "\u5B9F\u65BD\u3057\u305F\u9805\u76EE\u306B\u4FEE\u6B63\u304C\u5FC5\u8981\u306A\u554F\u984C\u306F\u3042\u308A\u307E\u305B\u3093\u3002",
   "Score by area": "\u5206\u91CE\u5225\u30B9\u30B3\u30A2",
   "All findings": "\u3059\u3079\u3066\u306E\u7D50\u679C",
   "What to do": "\u5BFE\u5FDC\u65B9\u6CD5",
   "n/a": "\u5BFE\u8C61\u5916",
   "{n} not run": "{n}\u9805\u76EE\u672A\u5B9F\u65BD",
-  "and {n} more in the JSON export": "\u307B\u304B{n}\u4EF6\u306FJSON\u306B\u542B\u307E\u308C\u307E\u3059",
+  "and {n} more in the JSON export": "\u307B\u304B{n}\u4EF6\uFF08JSON\u51FA\u529B\u306B\u542B\u307E\u308C\u307E\u3059\uFF09",
   "Changes since {date}": "{date}\u304B\u3089\u306E\u5909\u5316",
   "Score {before} to {after} ({delta})": "\u30B9\u30B3\u30A2 {before} \u2192 {after}\uFF08{delta}\uFF09",
   "The earlier report is for a different site ({host}).": "\u4EE5\u524D\u306E\u30EC\u30DD\u30FC\u30C8\u306F\u5225\u306E\u30B5\u30A4\u30C8\uFF08{host}\uFF09\u306E\u3082\u306E\u3067\u3059\u3002",
   "One report is an outside view and the other an inside view, so only the checks that ran in both are compared.": "\u4E00\u65B9\u306F\u5916\u304B\u3089\u306E\u8A3A\u65AD\u3001\u3082\u3046\u4E00\u65B9\u306F\u30B5\u30A4\u30C8\u5185\u304B\u3089\u306E\u8A3A\u65AD\u3067\u3059\u3002\u4E21\u65B9\u3067\u5B9F\u65BD\u3057\u305F\u9805\u76EE\u3060\u3051\u3092\u6BD4\u8F03\u3057\u3066\u3044\u307E\u3059\u3002",
   "Fixed ({n})": "\u89E3\u6C7A\u6E08\u307F\uFF08{n}\uFF09",
   "New ({n})": "\u65B0\u305F\u306A\u554F\u984C\uFF08{n}\uFF09",
-  "Still open: {n}. Compared {compared} checks.": "\u672A\u89E3\u6C7A\uFF1A{n}\u4EF6\u3002\u6BD4\u8F03\u3057\u305F\u9805\u76EE\uFF1A{compared}\u4EF6\u3002",
+  "Still open: {n}. Compared {compared} checks.": "\u672A\u89E3\u6C7A {n}\u4EF6\uFF08{compared}\u9805\u76EE\u3092\u6BD4\u8F03\uFF09",
   "Scripts: {added} added, {changed} changed, {removed} removed.": "\u30B9\u30AF\u30EA\u30D7\u30C8\uFF1A\u8FFD\u52A0{added}\u4EF6\u3001\u5909\u66F4{changed}\u4EF6\u3001\u524A\u9664{removed}\u4EF6\u3002",
   "Domain or URL to scan": "\u8A3A\u65AD\u3059\u308B\u30C9\u30E1\u30A4\u30F3\u307E\u305F\u306FURL",
   "Scan": "\u8A3A\u65AD",
   "Scan this page": "\u3053\u306E\u30DA\u30FC\u30B8\u3092\u8A3A\u65AD",
-  "How thorough": "\u8A3A\u65AD\u306E\u6DF1\u3055",
+  "How thorough": "\u8A3A\u65AD\u30EC\u30D9\u30EB",
   "Quick": "\u30AF\u30A4\u30C3\u30AF",
   "Standard": "\u6A19\u6E96",
   "Deep": "\u8A73\u7D30",
-  "DNS, email and everything readable from the page. No file probes and no public-service lookups. About 10 seconds.": "DNS\u3001\u30E1\u30FC\u30EB\u3001\u30DA\u30FC\u30B8\u304B\u3089\u8AAD\u307F\u53D6\u308C\u308B\u9805\u76EE\u3002\u30D5\u30A1\u30A4\u30EB\u306E\u78BA\u8A8D\u3068\u5916\u90E8\u30B5\u30FC\u30D3\u30B9\u306E\u5229\u7528\u306F\u884C\u3044\u307E\u305B\u3093\u3002\u7D0410\u79D2\u3002",
-  "Adds certificate history, vulnerable-library lookup, file probes and a 20-page crawl. One to three minutes.": "\u8A3C\u660E\u66F8\u306E\u5C65\u6B74\u3001\u8106\u5F31\u306A\u30E9\u30A4\u30D6\u30E9\u30EA\u306E\u7167\u5408\u3001\u30D5\u30A1\u30A4\u30EB\u306E\u78BA\u8A8D\u300120\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3092\u8FFD\u52A0\u30021\uFF5E3\u5206\u3002",
-  "Adds a 200-page crawl, up to 400 subdomains and a 60-second runtime watch. Can take 15 minutes or more.": "200\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3001\u6700\u5927400\u306E\u30B5\u30D6\u30C9\u30E1\u30A4\u30F3\u300160\u79D2\u9593\u306E\u5B9F\u884C\u6642\u76E3\u8996\u3092\u8FFD\u52A0\u300215\u5206\u4EE5\u4E0A\u304B\u304B\u308B\u3053\u3068\u304C\u3042\u308A\u307E\u3059\u3002",
-  "I own this site or have permission to test it. ": "\u3053\u306E\u30B5\u30A4\u30C8\u306E\u6240\u6709\u8005\u3067\u3042\u308B\u3001\u307E\u305F\u306F\u30C6\u30B9\u30C8\u306E\u8A31\u53EF\u3092\u5F97\u3066\u3044\u307E\u3059\u3002",
-  "Lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups) when it runs on the site. Without this it only reads what any visitor is sent.": "\u30B5\u30A4\u30C8\u4E0A\u3067\u5B9F\u884C\u3057\u305F\u3068\u304D\u3001\u6C7A\u307E\u3063\u305F\u4E00\u89A7\u306E\u30D5\u30A1\u30A4\u30EB\u30D1\u30B9\uFF08/.git/HEAD\u3001/.env\u3001\u30D0\u30C3\u30AF\u30A2\u30C3\u30D7\u306A\u3069\uFF09\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002\u30C1\u30A7\u30C3\u30AF\u3057\u306A\u3044\u5834\u5408\u306F\u3001\u8A2A\u554F\u8005\u306B\u9001\u3089\u308C\u308B\u5185\u5BB9\u3060\u3051\u3092\u8AAD\u307F\u307E\u3059\u3002",
-  "Allow lookups at public services. ": "\u5916\u90E8\u306E\u516C\u958B\u30B5\u30FC\u30D3\u30B9\u306E\u5229\u7528\u3092\u8A31\u53EF\u3059\u308B\u3002",
-  "Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.": "\u30D6\u30E9\u30A6\u30B6\u304C\u30C9\u30E1\u30A4\u30F3\u540D\u3092{services}\u306B\u9001\u308A\u307E\u3059\u3002DNS\u306E\u554F\u3044\u5408\u308F\u305B\u306F\u5E38\u306BHTTPS\u7D4C\u7531\u3067Cloudflare\u307E\u305F\u306FGoogle\u306B\u9001\u3089\u308C\u307E\u3059\u3002",
+  "DNS, email and everything readable from the page. No file probes and no public-service lookups. About 10 seconds.": "DNS\u3001\u30E1\u30FC\u30EB\u3001\u30DA\u30FC\u30B8\u304B\u3089\u8AAD\u307F\u53D6\u308C\u308B\u9805\u76EE\u3092\u8A3A\u65AD\u3002\u516C\u958B\u30D5\u30A1\u30A4\u30EB\u306E\u63A2\u7D22\u3068\u5916\u90E8\u30B5\u30FC\u30D3\u30B9\u3078\u306E\u7167\u4F1A\u306F\u884C\u3044\u307E\u305B\u3093\uFF08\u7D0410\u79D2\uFF09\u3002",
+  "Adds certificate history, vulnerable-library lookup, file probes and a 20-page crawl. One to three minutes.": "\u8A3C\u660E\u66F8\u306E\u5C65\u6B74\u3001\u8106\u5F31\u306A\u30E9\u30A4\u30D6\u30E9\u30EA\u306E\u7167\u5408\u3001\u516C\u958B\u30D5\u30A1\u30A4\u30EB\u306E\u63A2\u7D22\u300120\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3092\u8FFD\u52A0\uFF081\u301C3\u5206\uFF09\u3002",
+  "Adds a 200-page crawl, up to 400 subdomains and a 60-second runtime watch. Can take 15 minutes or more.": "200\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3001\u6700\u5927400\u30B5\u30D6\u30C9\u30E1\u30A4\u30F3\u306E\u8ABF\u67FB\u300160\u79D2\u9593\u306E\u5B9F\u884C\u6642\u76E3\u8996\u3092\u8FFD\u52A0\uFF0815\u5206\u4EE5\u4E0A\u304B\u304B\u308B\u5834\u5408\u304C\u3042\u308A\u307E\u3059\uFF09\u3002",
+  "I own this site or have permission to test it. ": "\u3053\u306E\u30B5\u30A4\u30C8\u306E\u6240\u6709\u8005\u3001\u307E\u305F\u306F\u8A3A\u65AD\u306E\u8A31\u53EF\u3092\u5F97\u3066\u3044\u307E\u3059\u3002",
+  "Lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups) when it runs on the site. Without this it only reads what any visitor is sent.": "\u30B5\u30A4\u30C8\u4E0A\u3067\u5B9F\u884C\u3059\u308B\u3068\u3001\u4EE3\u8868\u7684\u306A\u6A5F\u5BC6\u30D1\u30B9\uFF08/.git/HEAD\u3001/.env\u3001\u30D0\u30C3\u30AF\u30A2\u30C3\u30D7\u306A\u3069\uFF09\u304C\u516C\u958B\u3055\u308C\u3066\u3044\u306A\u3044\u304B\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002\u672A\u9078\u629E\u306E\u5834\u5408\u306F\u3001\u901A\u5E38\u306E\u8A2A\u554F\u8005\u306B\u9001\u3089\u308C\u308B\u7BC4\u56F2\u3060\u3051\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002",
+  "Allow lookups at public services. ": "\u5916\u90E8\u306E\u516C\u958B\u30B5\u30FC\u30D3\u30B9\u3078\u306E\u7167\u4F1A\u3092\u8A31\u53EF\u3059\u308B\u3002",
+  "Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.": "\u30C9\u30E1\u30A4\u30F3\u540D\u3092{services}\u306B\u9001\u4FE1\u3057\u307E\u3059\u3002DNS\u306E\u554F\u3044\u5408\u308F\u305B\u306F\u5E38\u306BHTTPS\u7D4C\u7531\u3067Cloudflare\u307E\u305F\u306FGoogle\u3092\u4F7F\u7528\u3057\u307E\u3059\u3002",
   "Starting": "\u958B\u59CB\u3057\u3066\u3044\u307E\u3059",
   "Scanning {target}": "{target}\u3092\u8A3A\u65AD\u4E2D",
-  "Stop and show what was found": "\u6B62\u3081\u3066\u3001\u3053\u3053\u307E\u3067\u306E\u7D50\u679C\u3092\u8868\u793A",
+  "Stop and show what was found": "\u4E2D\u6B62\u3057\u3066\u3053\u3053\u307E\u3067\u306E\u7D50\u679C\u3092\u8868\u793A",
   "Stopping": "\u505C\u6B62\u4E2D",
-  "The scan runs in this tab. Keep it open. Long scans carry on while you read other tabs, a little slower.": "\u8A3A\u65AD\u306F\u3053\u306E\u30BF\u30D6\u3067\u52D5\u304D\u307E\u3059\u3002\u30BF\u30D6\u306F\u958B\u3044\u305F\u307E\u307E\u306B\u3057\u3066\u304F\u3060\u3055\u3044\u3002\u5225\u306E\u30BF\u30D6\u3092\u898B\u3066\u3044\u308B\u9593\u3082\u3001\u5C11\u3057\u9045\u304F\u306A\u308A\u307E\u3059\u304C\u7D9A\u304D\u307E\u3059\u3002",
+  "The scan runs in this tab. Keep it open. Long scans carry on while you read other tabs, a little slower.": "\u8A3A\u65AD\u306F\u3053\u306E\u30BF\u30D6\u5185\u3067\u5B9F\u884C\u3055\u308C\u307E\u3059\u3002\u958B\u3044\u305F\u307E\u307E\u306B\u3057\u3066\u304F\u3060\u3055\u3044\u3002\u5225\u306E\u30BF\u30D6\u3092\u8868\u793A\u4E2D\u3067\u3082\u3001\u3084\u3084\u9045\u304F\u306A\u308A\u307E\u3059\u304C\u7D99\u7D9A\u3057\u307E\u3059\u3002",
   "{done} of {total} checks done": "{total}\u9805\u76EE\u4E2D{done}\u9805\u76EE\u5B8C\u4E86",
   "The scan could not run: ": "\u8A3A\u65AD\u3092\u5B9F\u884C\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\uFF1A",
   "HTTPS and certificates": "HTTPS\u3068\u8A3C\u660E\u66F8",
   "Security headers": "\u30BB\u30AD\u30E5\u30EA\u30C6\u30A3\u30D8\u30C3\u30C0\u30FC",
   "Scripts and supply chain": "\u30B9\u30AF\u30EA\u30D7\u30C8\u3068\u30B5\u30D7\u30E9\u30A4\u30C1\u30A7\u30FC\u30F3",
   "Page content, cookies and storage": "\u30DA\u30FC\u30B8\u306E\u5185\u5BB9\u3001Cookie\u3001\u30B9\u30C8\u30EC\u30FC\u30B8",
-  "Exposed files and disclosure": "\u516C\u958B\u3055\u308C\u305F\u30D5\u30A1\u30A4\u30EB\u3068\u60C5\u5831\u306E\u9732\u51FA",
+  "Exposed files and disclosure": "\u516C\u958B\u30D5\u30A1\u30A4\u30EB\u3068\u60C5\u5831\u9732\u51FA",
   "Email authentication": "\u30E1\u30FC\u30EB\u8A8D\u8A3C",
   "DNS": "DNS",
-  "Runtime behaviour": "\u5B9F\u884C\u6642\u306E\u52D5\u4F5C",
+  "Runtime behaviour": "\u5B9F\u884C\u6642\u306E\u6319\u52D5",
+  "No score": "\u30B9\u30B3\u30A2\u306A\u3057",
+  "Score {n} out of 100": "100\u70B9\u4E2D{n}\u70B9",
+  "Capped at 39 because of a critical finding.": "\u91CD\u5927\u306A\u554F\u984C\u304C\u3042\u308B\u305F\u3081\u3001\u30B9\u30B3\u30A2\u306E\u4E0A\u9650\u306F39\u3067\u3059\u3002",
+  "Capped at 69 because of a high-severity finding.": "\u91CD\u8981\u5EA6\u300C\u9AD8\u300D\u306E\u554F\u984C\u304C\u3042\u308B\u305F\u3081\u3001\u30B9\u30B3\u30A2\u306E\u4E0A\u9650\u306F69\u3067\u3059\u3002",
+  "Enter a domain or a URL.": "\u30C9\u30E1\u30A4\u30F3\u307E\u305F\u306FURL\u3092\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044\u3002",
+  "That does not look like a domain or a URL.": "\u30C9\u30E1\u30A4\u30F3\u307E\u305F\u306FURL\u306E\u5F62\u5F0F\u3067\u306F\u3042\u308A\u307E\u305B\u3093\u3002",
+  "Only http and https sites can be scanned.": "\u8A3A\u65AD\u3067\u304D\u308B\u306E\u306Fhttp\u3068https\u306E\u30B5\u30A4\u30C8\u3060\u3051\u3067\u3059\u3002",
+  "That host name is not valid.": "\u30DB\u30B9\u30C8\u540D\u304C\u6B63\u3057\u304F\u3042\u308A\u307E\u305B\u3093\u3002",
+  "This share link is damaged or cut short, so the report could not be opened.": "\u5171\u6709\u30EA\u30F3\u30AF\u304C\u58CA\u308C\u3066\u3044\u308B\u304B\u9014\u4E2D\u3067\u5207\u308C\u3066\u3044\u308B\u305F\u3081\u3001\u30EC\u30DD\u30FC\u30C8\u3092\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F\u3002",
+  "This report is too large for a link. Send the JSON or PDF file.": "\u3053\u306E\u30EC\u30DD\u30FC\u30C8\u306F\u30EA\u30F3\u30AF\u306B\u3059\u308B\u306B\u306F\u5927\u304D\u3059\u304E\u307E\u3059\u3002JSON\u304BPDF\u306E\u30D5\u30A1\u30A4\u30EB\u3092\u9001\u3063\u3066\u304F\u3060\u3055\u3044\u3002",
   "Close": "\u9589\u3058\u308B",
   "Findings and fix steps are in English.": "\u8A3A\u65AD\u7D50\u679C\u3068\u5BFE\u5FDC\u65B9\u6CD5\u306F\u82F1\u8A9E\u3067\u8868\u793A\u3055\u308C\u307E\u3059\u3002"
 };
@@ -4624,7 +4638,7 @@ var LANGUAGES = { ja: JA };
 function translator(lang) {
   const table = LANGUAGES[String(lang || "").toLowerCase().split("-")[0]] || null;
   const tr = (text, values) => {
-    const out = table && table[text] !== void 0 ? table[text] : text;
+    const out = table && Object.hasOwn(table, text) ? table[text] : text;
     return values ? out.replace(/\{(\w+)\}/g, (m, key) => values[key] === void 0 ? m : values[key]) : out;
   };
   tr.translated = Boolean(table);
@@ -4672,12 +4686,12 @@ function tone(score) {
   }
   return "bad";
 }
-function ring(doc, score) {
+function ring(doc, score, tr) {
   const svg = doc.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 120 120");
   svg.setAttribute("class", "ht-ring ht-tone-" + tone(score));
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", score === null ? "No score" : "Score " + score + " out of 100");
+  svg.setAttribute("aria-label", score === null ? tr("No score") : tr("Score {n} out of 100", { n: score }));
   const circle = (cls, dash) => {
     const c = doc.createElementNS(SVG, "circle");
     c.setAttribute("cx", "60");
@@ -4735,12 +4749,15 @@ function findingView(doc, r, tr) {
   );
 }
 function copyText(win, text, button, tr) {
-  const label = button.textContent;
+  if (!button.dataset.label) {
+    button.dataset.label = button.textContent;
+  }
   const say = (message) => {
     button.textContent = message;
-    win.setTimeout(() => {
-      button.textContent = label;
-    }, 2200);
+    win.clearTimeout(Number(button.dataset.timer));
+    button.dataset.timer = String(win.setTimeout(() => {
+      button.textContent = button.dataset.label;
+    }, 2200));
   };
   if (!win.navigator.clipboard) {
     say(tr("Copy was blocked by the browser"));
@@ -4748,15 +4765,32 @@ function copyText(win, text, button, tr) {
   }
   win.navigator.clipboard.writeText(text).then(() => say(tr("Copied")), () => say(tr("Copy was blocked by the browser")));
 }
+function printReport(win, reportNode) {
+  const doc = win.document;
+  const home = reportNode.parentNode;
+  const host = h(doc, "div", { class: "ht-root ht-print-host" });
+  reportNode.querySelectorAll("details").forEach((d) => {
+    d.open = true;
+  });
+  doc.body.appendChild(host);
+  host.appendChild(reportNode);
+  doc.documentElement.classList.add("ht-printing");
+  win.addEventListener("afterprint", () => {
+    home.appendChild(reportNode);
+    host.remove();
+    doc.documentElement.classList.remove("ht-printing");
+  }, { once: true });
+  win.print();
+}
 function comparisonView(doc, diff, old, tr) {
   const item = (e) => h(doc, "li", null, h(doc, "span", { class: "ht-pill ht-sev-" + e.severity }, tr(e.severity)), " ", e.title);
-  const delta = diff.delta === null ? "" : (diff.delta > 0 ? "+" : "") + diff.delta;
+  const delta = diff.delta === null ? "?" : (diff.delta > 0 ? "+" : "") + diff.delta;
   return h(
     doc,
     "div",
     { class: "ht-compare" },
     h(doc, "h3", null, tr("Changes since {date}", { date: String(diff.before.when).slice(0, 10) })),
-    h(doc, "p", { class: "ht-compare-score ht-tone-" + (diff.delta > 0 ? "good" : diff.delta < 0 ? "bad" : "none") }, tr("Score {before} to {after} ({delta})", { before: diff.before.score === null ? "-" : diff.before.score, after: diff.after.score === null ? "-" : diff.after.score, delta: delta || "0" })),
+    h(doc, "p", { class: "ht-compare-score ht-tone-" + (diff.delta > 0 ? "good" : diff.delta < 0 ? "bad" : "none") }, tr("Score {before} to {after} ({delta})", { before: diff.before.score === null ? "-" : diff.before.score, after: diff.after.score === null ? "-" : diff.after.score, delta })),
     diff.sameSite ? null : h(doc, "p", { class: "ht-note ht-note-bad" }, tr("The earlier report is for a different site ({host}).", { host: old.target.host })),
     diff.sameView ? null : h(doc, "p", { class: "ht-note" }, tr("One report is an outside view and the other an inside view, so only the checks that ran in both are compared.")),
     diff.introduced.length ? h(doc, "div", null, h(doc, "h5", null, tr("New ({n})", { n: diff.introduced.length })), h(doc, "ul", { class: "ht-compare-list" }, diff.introduced.map(item))) : null,
@@ -4771,25 +4805,21 @@ function comparisonView(doc, diff, old, tr) {
     diff.scripts.added.concat(diff.scripts.changed).length ? h(doc, "ul", { class: "ht-evidence" }, diff.scripts.added.map((s) => h(doc, "li", null, "+ " + s)).concat(diff.scripts.changed.map((s) => h(doc, "li", null, "~ " + s)))) : null
   );
 }
-function renderReport(doc, report, { onAgain, embed, lang, banner } = {}) {
-  const tr = translator(lang || doc.documentElement.lang);
+function reportNotes(doc, report, tr, { embed, banner }) {
   const s = report.score;
-  const byId = new Map(report.results.map((r) => [r.id, r]));
-  const top = report.priorities.slice(0, 6).map((id) => byId.get(id));
-  const order = ["fail", "warn", "error", "pass", "info", "skip"];
-  const win = doc.defaultView;
+  const bad = (text) => h(doc, "p", { class: "ht-note ht-note-bad" }, text);
   const notes = [];
   if (banner) {
-    notes.push(h(doc, "p", { class: "ht-note ht-note-bad" }, tr(banner)));
+    notes.push(bad(tr(banner)));
   }
   if (report.shared) {
-    notes.push(h(doc, "p", { class: "ht-note ht-note-bad" }, tr("This report was opened from a link. It was not produced by a scan in this browser, and the link could have been edited.")));
+    notes.push(bad(tr("This report was opened from a link. It was not produced by a scan in this browser, and the link could have been edited.")));
   }
   if (s.capped) {
-    notes.push(h(doc, "p", { class: "ht-note ht-note-bad" }, s.capReason));
+    notes.push(bad(tr(s.capReason)));
   }
   if (report.cancelled) {
-    notes.push(h(doc, "p", { class: "ht-note ht-note-bad" }, tr("The scan was cancelled, so this report is partial.")));
+    notes.push(bad(tr("The scan was cancelled, so this report is partial.")));
   }
   if (report.mode === "remote") {
     notes.push(h(
@@ -4804,6 +4834,10 @@ function renderReport(doc, report, { onAgain, embed, lang, banner } = {}) {
   if (tr.translated) {
     notes.push(h(doc, "p", { class: "ht-muted" }, tr("Findings and fix steps are in English.")));
   }
+  return notes;
+}
+function reportActions(doc, report, tr, { embed, onAgain, getReportNode }) {
+  const win = doc.defaultView;
   const compareSlot = h(doc, "div", null);
   const message = h(doc, "p", { class: "ht-muted ht-message", "aria-live": "polite" }, "");
   const picker = h(doc, "input", { type: "file", accept: ".json,application/json", class: "ht-file", "aria-label": tr("Compare with an earlier report"), onchange: () => {
@@ -4813,8 +4847,9 @@ function renderReport(doc, report, { onAgain, embed, lang, banner } = {}) {
     }
     file.text().then((text) => {
       const old = JSON.parse(text);
-      if (!old || !Array.isArray(old.results) || !old.target || !old.score) {
-        throw new Error("shape");
+      const usable = old && Array.isArray(old.results) && old.target && typeof old.target.host === "string" && old.score && "score" in old.score && typeof old.finishedAt === "string";
+      if (!usable) {
+        throw new Error("not a report");
       }
       compareSlot.textContent = "";
       compareSlot.appendChild(comparisonView(doc, compareReports(old, report), old, tr));
@@ -4825,31 +4860,17 @@ function renderReport(doc, report, { onAgain, embed, lang, banner } = {}) {
     picker.value = "";
   } });
   const small = (label, onclick) => h(doc, "button", { class: "ht-btn ht-btn-small", type: "button", onclick }, tr(label));
-  const root = h(
-    doc,
-    "div",
-    { class: "ht-report" },
-    h(
-      doc,
-      "div",
-      { class: "ht-score" },
-      ring(doc, s.score),
-      h(
-        doc,
-        "div",
-        { class: "ht-score-text" },
-        h(doc, "p", { class: "ht-grade ht-tone-" + tone(s.score) }, tr("Grade {grade}", { grade: s.grade }), s.partial ? h(doc, "span", { class: "ht-partial" }, tr("partial: {n}% of checks", { n: s.coverage })) : null),
-        h(doc, "p", { class: "ht-target" }, report.target.host),
-        h(
-          doc,
-          "p",
-          { class: "ht-counts" },
-          ["critical", "high", "medium", "low"].map((sev) => h(doc, "span", { class: "ht-count" + (s.counts[sev] ? " ht-sev-" + sev : "") }, s.counts[sev] + " " + tr(sev)))
-        ),
-        h(doc, "p", { class: "ht-muted" }, tr("{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.", { counted: s.counted, coverage: s.coverage, requests: report.requests, seconds: Math.max(1, Math.round(report.durationMs / 1e3)) }))
-      )
-    ),
-    notes,
+  const share = (e) => {
+    const button = e.currentTarget;
+    const base = win.Hotaru && win.Hotaru.shareBase || (embed ? DEFAULT_VIEWER : win.location.href);
+    shareLink(report, base).then((link) => {
+      copyText(win, link, button, tr);
+      message.textContent = tr("The link holds the whole report, including host names and paths. Send it only to people who may see them.");
+    }, (err) => {
+      message.textContent = tr(err.message);
+    });
+  };
+  return [
     h(
       doc,
       "div",
@@ -4866,28 +4887,47 @@ function renderReport(doc, report, { onAgain, embed, lang, banner } = {}) {
       small("JSON", () => downloadJson(report, win)),
       small("CSV", () => downloadCsv(report, win)),
       small("SARIF", () => downloadSarif(report, win)),
-      embed ? null : small("Print", () => {
-        root.querySelectorAll("details").forEach((d) => {
-          d.open = true;
-        });
-        doc.documentElement.classList.add("ht-printing");
-        win.addEventListener("afterprint", () => doc.documentElement.classList.remove("ht-printing"), { once: true });
-        win.print();
-      }),
-      h(doc, "button", { class: "ht-btn ht-btn-small", type: "button", "data-action": "share", onclick: (e) => {
-        const button = e.currentTarget;
-        const base = win.Hotaru && win.Hotaru.shareBase || win.location.href;
-        shareLink(report, base).then((link) => {
-          copyText(win, link, button, tr);
-          message.textContent = tr("The link holds the whole report, including host names and paths. Send it only to people who may see them.");
-        }, (err) => {
-          message.textContent = err.message;
-        });
-      } }, tr("Copy share link")),
+      // The panel lives in a shadow root on someone else's page, where a print stylesheet cannot hide that page.
+      embed ? null : small("Print", () => printReport(win, getReportNode())),
+      h(doc, "button", { class: "ht-btn ht-btn-small", type: "button", "data-action": "share", onclick: share }, tr("Copy share link")),
       h(doc, "label", { class: "ht-btn ht-btn-small ht-file-label" }, tr("Compare with an earlier report"), picker)
     ),
     message,
-    compareSlot,
+    compareSlot
+  ];
+}
+function renderReport(doc, report, { onAgain, embed, lang, banner } = {}) {
+  const tr = translator(lang || doc.documentElement.lang);
+  const s = report.score;
+  const byId = new Map(report.results.map((r) => [r.id, r]));
+  const top = report.priorities.slice(0, 6).map((id) => byId.get(id));
+  const order = ["fail", "warn", "error", "pass", "info", "skip"];
+  const root = h(
+    doc,
+    "div",
+    { class: "ht-report" },
+    h(
+      doc,
+      "div",
+      { class: "ht-score" },
+      ring(doc, s.score, tr),
+      h(
+        doc,
+        "div",
+        { class: "ht-score-text" },
+        h(doc, "p", { class: "ht-grade ht-tone-" + tone(s.score) }, tr("Grade {grade}", { grade: s.grade }), s.partial ? h(doc, "span", { class: "ht-partial" }, tr("partial: {n}% of checks", { n: s.coverage })) : null),
+        h(doc, "p", { class: "ht-target" }, report.target.host),
+        h(
+          doc,
+          "p",
+          { class: "ht-counts" },
+          ["critical", "high", "medium", "low"].map((sev) => h(doc, "span", { class: "ht-count" + (s.counts[sev] ? " ht-sev-" + sev : "") }, s.counts[sev] + " " + tr(sev)))
+        ),
+        h(doc, "p", { class: "ht-muted" }, tr("{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.", { counted: s.counted, coverage: s.coverage, requests: report.requests, seconds: Math.max(1, Math.round(report.durationMs / 1e3)) }))
+      )
+    ),
+    reportNotes(doc, report, tr, { embed, banner }),
+    reportActions(doc, report, tr, { embed, onAgain, getReportNode: () => root }),
     h(doc, "h3", null, tr("What to fix first")),
     top.length ? h(doc, "ol", { class: "ht-top" }, top.map((r) => h(
       doc,
@@ -4959,7 +4999,7 @@ function createScannerUi(root, { win = window, askTarget = true, embed = false, 
         try {
           normalizeTarget(options.target);
         } catch (err) {
-          error.textContent = err.message;
+          error.textContent = tr(err.message);
           target.focus();
           return;
         }
@@ -5037,11 +5077,8 @@ function createScannerUi(root, { win = window, askTarget = true, embed = false, 
   }
   form();
   if (fromLink && /^#r=/.test(win.location.hash)) {
-    reportFromLink(win.location.hash).then((report) => {
-      if (report) {
-        showReport(report);
-      }
-    });
+    const damaged = () => form(tr("This share link is damaged or cut short, so the report could not be opened."));
+    reportFromLink(win.location.hash).then((report) => report ? showReport(report) : damaged(), damaged);
   }
   return { stop: () => controller && controller.abort(), showReport };
 }
@@ -5076,7 +5113,10 @@ function addStyles(shadow, win, text) {
   }
 }
 var current = null;
-function open(win = window) {
+function open(win = window, { cookies: cookies2 } = {}) {
+  if (cookies2 !== void 0) {
+    setExtensionCookies(cookies2);
+  }
   if (current && current.host.isConnected) {
     return current;
   }

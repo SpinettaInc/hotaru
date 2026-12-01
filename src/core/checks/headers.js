@@ -196,12 +196,11 @@ async function isolation(ctx) {
 async function leaks(ctx) {
     if (header(ctx, 'content-type') === undefined) { return noHeaders(); }
     const found = [];
-    for (const name of ['server', 'x-powered-by', 'x-aspnet-version', 'x-aspnetmvc-version', 'x-generator', 'x-drupal-cache', 'x-runtime', 'x-version']) {
+    for (const name of ['server', 'x-powered-by', 'x-aspnet-version', 'x-aspnetmvc-version', 'x-generator', 'x-version']) {
         const value = header(ctx, name);
         if (!value) { continue; }
         // A product name alone is fine. A version number tells an attacker which exploits to try.
         if (name === 'server' && !/\d+\.\d+/.test(value)) { continue; }
-        if (name === 'x-drupal-cache' || name === 'x-runtime') { continue; }
         found.push(name + ': ' + truncate(value, 80));
     }
     if (!found.length) { return pass('Response headers do not reveal software versions.'); }

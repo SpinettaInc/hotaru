@@ -9,24 +9,37 @@
 //
 // Permissions: activeTab gives access to the one tab you click the button on,
 // and only until you leave it. There is no access to other tabs or sites.
+//
+// Limit: the scanner runs in the page's own JavaScript world, because it has to
+// see what the page's scripts see. A page that expects Hotaru can therefore
+// watch for it and read the cookie names and flags it is handed.
+
+/* Names and flags of the cookies the tab's own cookie store holds for its address. */
+async function cookieFlags(tab) {
+    try {
+        // A private window has its own cookie store. Without this, its tabs would be given the normal profile's cookies.
+        const stores = await chrome.cookies.getAllCookieStores();
+        const store = stores.find((s) => s.tabIds.includes(tab.id));
+        if (!store) { return null; }
+        const all = await chrome.cookies.getAll({ url: tab.url, storeId: store.id });
+        return all.map((c) => ({ name: c.name, httpOnly: c.httpOnly, secure: c.secure, sameSite: c.sameSite }));
+    } catch (e) {
+        return null;
+    }
+}
 
 chrome.action.onClicked.addListener(async (tab) => {
     if (!tab.id || !/^https?:/.test(tab.url || '')) { return; }
-    let cookies;
-    try {
-        const all = await chrome.cookies.getAll({ url: tab.url });
-        cookies = all.map((c) => ({ name: c.name, httpOnly: c.httpOnly, secure: c.secure, sameSite: c.sameSite }));
-    } catch (e) {
-        cookies = null;
-    }
     const target = { tabId: tab.id };
     try {
+        // A second click on the same page reuses the scanner that is already there.
+        const [{ result: present }] = await chrome.scripting.executeScript({ target, world: 'MAIN', func: () => Boolean(window.Hotaru && window.Hotaru.open) });
+        if (!present) { await chrome.scripting.executeScript({ target, world: 'MAIN', files: ['hotaru.js'] }); }
+        // The cookie list goes straight into the scanner as an argument. It is never left on a global for the page to find.
         await chrome.scripting.executeScript({
-            target, world: 'MAIN', args: [cookies],
-            func: (list) => { if (list) { window.__hotaruExtension = { cookies: list }; } }
+            target, world: 'MAIN', args: [await cookieFlags(tab)],
+            func: (cookies) => { window.Hotaru.open(window, { cookies }); }
         });
-        await chrome.scripting.executeScript({ target, world: 'MAIN', files: ['hotaru.js'] });
-        await chrome.scripting.executeScript({ target, world: 'MAIN', func: () => { window.Hotaru.open(); } });
     } catch (e) {
         // Browser pages and the extension store refuse injection. Nothing to do there.
         console.warn('Hotaru could not open on this page:', e && e.message);

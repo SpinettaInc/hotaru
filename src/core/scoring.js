@@ -40,7 +40,7 @@ export function gradeFor(score) {
     return GRADES.find((g) => score >= g.min).grade;
 }
 
-export function resultScore(result) {
+function resultScore(result) {
     if (!COUNTED.has(result.status)) { return null; }
     return typeof result.score === 'number' ? Math.max(0, Math.min(1, result.score)) : DEFAULT_SCORE[result.status];
 }

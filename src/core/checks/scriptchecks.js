@@ -28,7 +28,7 @@ async function inventory(ctx) {
         sha256: s.sha256 || ''
     }));
     return info(plural(scripts.length, 'script') + ' on the page: ' + (external.length - third.length) + ' first-party, ' + third.length + ' third-party from ' + plural(sites.length, 'company', 'companies') + ', ' + scripts.filter((s) => s.inline).length + ' inline.', {
-        evidence: sites.slice(0, 20).concat(ctx.page.extensionScripts ? [plural(ctx.page.extensionScripts, 'script') + ' injected by extensions in this browser were left out. Scan in a private window or a clean profile so extensions do not touch the page.'] : []),
+        evidence: sites.slice(0, 20).concat(ctx.page.extensionScripts ? [plural(ctx.page.extensionScripts, 'browser-extension script was', 'browser-extension scripts were') + ' left out. Scan in a private window to keep extensions off the page.'] : []),
         actions: [
             'Keep this list as your script inventory, with a written reason for each entry. PCI DSS 6.4.3 requires this for payment pages.',
             'Remove tags nobody can justify. Each third-party script can read everything on the page.',
@@ -75,7 +75,7 @@ async function behaviour(ctx) {
             await new Promise((resolve) => setTimeout(resolve, 0));
         }
     }
-    const note = unread ? [plural(unread, 'third-party script') + ' could not be read because the host does not allow cross-origin reads. Their hosts were still checked.'] : [];
+    const note = unread ? [plural(unread, 'third-party script') + ' could not be read across origins. The host names were still checked.'] : [];
     if (!flagged.length) {
         return pass('No known-bad domains or hostile code patterns in ' + plural(scripts.length, 'script') + '.', { evidence: note });
     }
@@ -99,7 +99,7 @@ async function behaviour(ctx) {
         const critical = flagged.some((f) => f.signals.some((s) => s.id === 'ioc-host' || s.id === 'miner'));
         return fail(critical ? 'critical' : 'high', plural(flagged.length, 'script matches', 'scripts match') + ' patterns seen in malicious campaigns. Review immediately.', { evidence: evidence.concat(note), actions, refs, data });
     }
-    return warn('medium', plural(flagged.length, 'script shows', 'scripts show') + ' unusual patterns (heavy obfuscation or hidden behaviour). Probably worth ten minutes of reading.', { evidence: evidence.concat(note), actions, refs, data });
+    return warn('medium', plural(flagged.length, 'script shows', 'scripts show') + ' unusual patterns such as heavy obfuscation or hidden behaviour. Read the code.', { evidence: evidence.concat(note), actions, refs, data });
 }
 
 async function libraries(ctx) {

@@ -127,7 +127,7 @@ async function securityTxt(ctx) {
         }
         return pass('security.txt is published with a contact and a valid expiry date.', { evidence: [path] });
     }
-    return warn('low', 'No security.txt. Someone who finds a vulnerability has no stated way to tell you.', {
+    return warn('low', 'No security.txt file. Researchers have no published contact for reporting a vulnerability.', {
         actions: [
             'Create /.well-known/security.txt with at least: Contact: mailto:security@' + ctx.target.host.replace(/^www\./, '') + ' and Expires: <a date within a year>.',
             'Make sure the mailbox is read.',

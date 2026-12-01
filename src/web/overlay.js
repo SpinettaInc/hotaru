@@ -4,7 +4,7 @@
 
 import css from './ui.css';
 import { createScannerUi, h } from './ui.js';
-import { SELF_ATTRIBUTE } from './collect.js';
+import { SELF_ATTRIBUTE, setExtensionCookies } from './collect.js';
 import { VERSION } from '../core/util.js';
 import { translator } from './i18n.js';
 
@@ -41,7 +41,12 @@ function addStyles(shadow, win, text) {
 
 let current = null;
 
-export function open(win = window) {
+/*
+ * Opens the panel. `cookies` is the list the browser extension passes in: names and flags of every
+ * cookie, including the HttpOnly ones a page script cannot see.
+ */
+export function open(win = window, { cookies } = {}) {
+    if (cookies !== undefined) { setExtensionCookies(cookies); }
     if (current && current.host.isConnected) { return current; }
     const doc = win.document;
     const tr = translator(doc.documentElement.lang);

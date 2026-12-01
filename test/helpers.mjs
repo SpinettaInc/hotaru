@@ -1,9 +1,5 @@
 // Test helpers: a fake fetch that answers DNS-over-HTTPS and a few HTTP paths.
 
-export function dnsAnswer(records, extra = {}) {
-    return { Status: 0, AD: false, Answer: records, ...extra };
-}
-
 const TYPE = { A: 1, NS: 2, CNAME: 5, SOA: 6, MX: 15, TXT: 16, AAAA: 28, CAA: 257 };
 
 /*

@@ -545,7 +545,7 @@
     margin-bottom: 6px;
 }
 
-/* Print: the report alone, dark on white, every finding open. */
+/* Print: the report alone, dark on white, every finding open. The script moves it into .ht-print-host first. */
 
 @media print {
     html.ht-printing,
@@ -553,16 +553,11 @@
         background: #fff !important;
     }
 
-    html.ht-printing body * {
-        visibility: hidden;
+    html.ht-printing body > :not(.ht-print-host) {
+        display: none !important;
     }
 
-    html.ht-printing .ht-report,
-    html.ht-printing .ht-report * {
-        visibility: visible;
-    }
-
-    html.ht-printing .ht-report {
+    html.ht-printing .ht-print-host {
         --ht-bg: #fff;
         --ht-panel: #fff;
         --ht-line: #d9dee8;
@@ -570,10 +565,6 @@
         --ht-muted: #5b6478;
         --ht-glow: #2f5fd0;
 
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
         color: var(--ht-ink);
         background: #fff;
     }
