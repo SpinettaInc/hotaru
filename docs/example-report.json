@@ -15,9 +15,9 @@
   "crawl"
  ],
  "cancelled": false,
- "startedAt": "2026-12-01T10:12:21.049Z",
- "finishedAt": "2026-12-01T10:12:22.714Z",
- "durationMs": 1665,
+ "startedAt": "2026-12-01T10:22:52.126Z",
+ "finishedAt": "2026-12-01T10:22:53.789Z",
+ "durationMs": 1663,
  "requests": 45,
  "results": [
   {
@@ -306,7 +306,7 @@
      "cdn.example.net"
     ]
    },
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "scripts.behaviour",
@@ -322,7 +322,7 @@
    ],
    "actions": [],
    "refs": [],
-   "durationMs": 16
+   "durationMs": 17
   },
   {
    "id": "scripts.hosts",
@@ -368,7 +368,7 @@
     ],
     "source": "built-in list of 18 well-known advisories"
    },
-   "durationMs": 2
+   "durationMs": 3
   },
   {
    "id": "scripts.sri",
@@ -392,7 +392,7 @@
     "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity"
    ],
    "score": 0,
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "scripts.sinks",
@@ -433,7 +433,7 @@
    "refs": [],
    "data": {
     "baseline": {
-     "when": "2026-12-01T10:12:21.070Z",
+     "when": "2026-12-01T10:22:52.148Z",
      "scripts": {
       "https://code.jquery.com/jquery-1.12.4.min.js": "668b046d12db350ccba6728890476b3efee53b2f42dbb84743e5e9f1ae0cc404",
       "http://weak-shop.test/app.js": "bc96195a55c63e92413b8ee7d4a439fa2fe479de4446a6528636a652499259e2",
@@ -469,7 +469,7 @@
    "refs": [
     "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security"
    ],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "content.storage",
@@ -646,7 +646,7 @@
      "/.env"
     ]
    },
-   "durationMs": 1636
+   "durationMs": 1632
   },
   {
    "id": "exposure.listing",
@@ -679,7 +679,7 @@
     "This is low risk on its own, but search the original source for secrets and internal URLs."
    ],
    "refs": [],
-   "durationMs": 127
+   "durationMs": 131
   },
   {
    "id": "exposure.securitytxt",
@@ -877,7 +877,7 @@
    "actions": [],
    "refs": [],
    "skippedFor": "dns",
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "runtime.serviceworkers",
@@ -931,7 +931,7 @@
     "pages": 2,
     "queued": 0
    },
-   "durationMs": 264
+   "durationMs": 263
   },
   {
    "id": "content.crawl",
@@ -960,7 +960,7 @@
     ],
     "newHosts": []
    },
-   "durationMs": 260
+   "durationMs": 259
   },
   {
    "id": "runtime.monitor",
@@ -975,7 +975,7 @@
    "actions": [],
    "refs": [],
    "skippedFor": "runtime",
-   "durationMs": 1
+   "durationMs": 0
   }
  ],
  "score": {

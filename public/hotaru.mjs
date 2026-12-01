@@ -2888,7 +2888,7 @@ var ALL_CHECKS = [].concat(headerChecks, externalChecks, scriptChecks, contentCh
 var PROFILES = {
   quick: {
     title: "Quick",
-    about: "DNS, email and everything readable from the page. No file probes and no public-service lookups. About 10 seconds.",
+    about: "DNS, email and what the page shows. About 10 seconds.",
     external: false,
     crawl: false,
     runtime: false,
@@ -2899,7 +2899,7 @@ var PROFILES = {
   },
   standard: {
     title: "Standard",
-    about: "Adds certificate history, vulnerable-library lookup, file probes and a 20-page crawl. One to three minutes.",
+    about: "Adds certificates, vulnerable libraries, exposed files and a 20-page crawl. One to three minutes.",
     external: true,
     crawl: true,
     runtime: false,
@@ -2910,7 +2910,7 @@ var PROFILES = {
   },
   deep: {
     title: "Deep",
-    about: "Adds a 200-page crawl, up to 400 subdomains and a 60-second runtime watch. Can take 15 minutes or more.",
+    about: "Adds a 200-page crawl, 400 subdomains and a 60-second watch of the page. 15 minutes or more.",
     external: true,
     crawl: true,
     runtime: true,
@@ -4780,13 +4780,13 @@ var JA = {
   "Quick": "\u30AF\u30A4\u30C3\u30AF",
   "Standard": "\u6A19\u6E96",
   "Deep": "\u8A73\u7D30",
-  "DNS, email and everything readable from the page. No file probes and no public-service lookups. About 10 seconds.": "DNS\u3001\u30E1\u30FC\u30EB\u3001\u30DA\u30FC\u30B8\u304B\u3089\u8AAD\u307F\u53D6\u308C\u308B\u9805\u76EE\u3092\u8A3A\u65AD\u3002\u516C\u958B\u30D5\u30A1\u30A4\u30EB\u306E\u63A2\u7D22\u3068\u5916\u90E8\u30B5\u30FC\u30D3\u30B9\u3078\u306E\u7167\u4F1A\u306F\u884C\u3044\u307E\u305B\u3093\uFF08\u7D0410\u79D2\uFF09\u3002",
-  "Adds certificate history, vulnerable-library lookup, file probes and a 20-page crawl. One to three minutes.": "\u8A3C\u660E\u66F8\u306E\u5C65\u6B74\u3001\u8106\u5F31\u306A\u30E9\u30A4\u30D6\u30E9\u30EA\u306E\u7167\u5408\u3001\u516C\u958B\u30D5\u30A1\u30A4\u30EB\u306E\u63A2\u7D22\u300120\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3092\u8FFD\u52A0\uFF081\u301C3\u5206\uFF09\u3002",
-  "Adds a 200-page crawl, up to 400 subdomains and a 60-second runtime watch. Can take 15 minutes or more.": "200\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3001\u6700\u5927400\u30B5\u30D6\u30C9\u30E1\u30A4\u30F3\u306E\u8ABF\u67FB\u300160\u79D2\u9593\u306E\u5B9F\u884C\u6642\u76E3\u8996\u3092\u8FFD\u52A0\uFF0815\u5206\u4EE5\u4E0A\u304B\u304B\u308B\u5834\u5408\u304C\u3042\u308A\u307E\u3059\uFF09\u3002",
+  "DNS, email and what the page shows. About 10 seconds.": "DNS\u3001\u30E1\u30FC\u30EB\u3001\u30DA\u30FC\u30B8\u304B\u3089\u8AAD\u307F\u53D6\u308C\u308B\u9805\u76EE\u3092\u8A3A\u65AD\u3057\u307E\u3059\uFF08\u7D0410\u79D2\uFF09\u3002",
+  "Adds certificates, vulnerable libraries, exposed files and a 20-page crawl. One to three minutes.": "\u8A3C\u660E\u66F8\u3001\u8106\u5F31\u306A\u30E9\u30A4\u30D6\u30E9\u30EA\u3001\u516C\u958B\u3055\u308C\u305F\u307E\u307E\u306E\u30D5\u30A1\u30A4\u30EB\u300120\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3092\u8FFD\u52A0\u3057\u307E\u3059\uFF081\u301C3\u5206\uFF09\u3002",
+  "Adds a 200-page crawl, 400 subdomains and a 60-second watch of the page. 15 minutes or more.": "200\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3001400\u30B5\u30D6\u30C9\u30E1\u30A4\u30F3\u306E\u8ABF\u67FB\u300160\u79D2\u9593\u306E\u30DA\u30FC\u30B8\u76E3\u8996\u3092\u8FFD\u52A0\u3057\u307E\u3059\uFF0815\u5206\u4EE5\u4E0A\uFF09\u3002",
   "I own this site or have permission to test it. ": "\u3053\u306E\u30B5\u30A4\u30C8\u306E\u6240\u6709\u8005\u3067\u3042\u308B\u304B\u3001\u8A3A\u65AD\u306E\u8A31\u53EF\u3092\u5F97\u3066\u3044\u307E\u3059\u3002",
-  "On the site, lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups). From outside, it sends one request with your cookies for that site, to test CORS. Without this it only reads what any visitor is sent.": "\u30B5\u30A4\u30C8\u4E0A\u3067\u5B9F\u884C\u3059\u308B\u3068\u3001\u4EE3\u8868\u7684\u306A\u6A5F\u5BC6\u30D1\u30B9\uFF08/.git/HEAD\u3001/.env\u3001\u30D0\u30C3\u30AF\u30A2\u30C3\u30D7\u306A\u3069\uFF09\u304C\u516C\u958B\u3055\u308C\u3066\u3044\u306A\u3044\u304B\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002\u5916\u304B\u3089\u306E\u8A3A\u65AD\u3067\u306F\u3001CORS\u3092\u8ABF\u3079\u308B\u305F\u3081\u306B\u305D\u306E\u30B5\u30A4\u30C8\u306ECookie\u3092\u4ED8\u3051\u305F\u30EA\u30AF\u30A8\u30B9\u30C8\u30921\u4EF6\u9001\u308A\u307E\u3059\u3002\u30C1\u30A7\u30C3\u30AF\u3092\u5165\u308C\u306A\u3044\u5834\u5408\u306F\u3001\u901A\u5E38\u306E\u95B2\u89A7\u3067\u5C4A\u304F\u7BC4\u56F2\u3060\u3051\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002",
+  "Lets Hotaru look for exposed files (/.git/HEAD, /.env, backups). From outside, sends one request with your cookies to test CORS.": "\u516C\u958B\u3055\u308C\u305F\u307E\u307E\u306E\u30D5\u30A1\u30A4\u30EB\uFF08/.git/HEAD\u3001/.env\u3001\u30D0\u30C3\u30AF\u30A2\u30C3\u30D7\u306A\u3069\uFF09\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002\u5916\u304B\u3089\u306E\u8A3A\u65AD\u3067\u306F\u3001CORS\u3092\u8ABF\u3079\u308B\u305F\u3081\u306BCookie\u4ED8\u304D\u306E\u30EA\u30AF\u30A8\u30B9\u30C8\u30921\u4EF6\u9001\u308A\u307E\u3059\u3002",
   "Allow lookups at public services. ": "\u5916\u90E8\u306E\u516C\u958B\u30B5\u30FC\u30D3\u30B9\u3078\u306E\u7167\u4F1A\u3092\u8A31\u53EF\u3057\u307E\u3059\u3002",
-  "Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.": "\u30C9\u30E1\u30A4\u30F3\u540D\u3092{services}\u306B\u9001\u4FE1\u3057\u307E\u3059\u3002DNS\u306E\u554F\u3044\u5408\u308F\u305B\u306F\u3001\u5E38\u306BHTTPS\u7D4C\u7531\u3067Cloudflare\u307E\u305F\u306FGoogle\u3078\u9001\u3089\u308C\u307E\u3059\u3002",
+  "Sends the domain name to {services}. DNS always goes to Cloudflare or Google.": "\u30C9\u30E1\u30A4\u30F3\u540D\u3092{services}\u306B\u9001\u4FE1\u3057\u307E\u3059\u3002DNS\u306E\u554F\u3044\u5408\u308F\u305B\u306F\u5E38\u306BCloudflare\u307E\u305F\u306FGoogle\u3078\u9001\u3089\u308C\u307E\u3059\u3002",
   "Reading the page": "\u30DA\u30FC\u30B8\u3092\u8AAD\u307F\u8FBC\u3093\u3067\u3044\u307E\u3059",
   "Reading the page response": "\u30DA\u30FC\u30B8\u306E\u5FDC\u7B54\u3092\u8AAD\u307F\u8FBC\u3093\u3067\u3044\u307E\u3059",
   "Reading scripts: {done} of {total}": "\u30B9\u30AF\u30EA\u30D7\u30C8\u3092\u8AAD\u307F\u8FBC\u307F\u4E2D\uFF1A{total}\u4EF6\u4E2D{done}\u4EF6",
@@ -5195,8 +5195,8 @@ function createScannerUi(root, { win = window, askTarget = true, embed = false, 
       askTarget ? h(doc, "div", { class: "ht-row" }, target, h(doc, "button", { class: "ht-btn ht-btn-primary", type: "submit" }, tr("Scan"))) : null,
       error,
       h(doc, "fieldset", { class: "ht-choices" }, h(doc, "legend", null, tr("How thorough")), radios),
-      h(doc, "label", { class: "ht-check" }, authorized, h(doc, "span", null, tr("I own this site or have permission to test it. "), h(doc, "span", { class: "ht-muted" }, tr("On the site, lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups). From outside, it sends one request with your cookies for that site, to test CORS. Without this it only reads what any visitor is sent.")))),
-      h(doc, "label", { class: "ht-check" }, external, h(doc, "span", null, tr("Allow lookups at public services. "), h(doc, "span", { class: "ht-muted" }, tr("Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.", { services: EXTERNAL_SERVICES.filter((s) => s.sends !== "nothing about the site").map((s) => s.name).join(", ") })))),
+      h(doc, "label", { class: "ht-check" }, authorized, h(doc, "span", null, tr("I own this site or have permission to test it. "), h(doc, "span", { class: "ht-muted" }, tr("Lets Hotaru look for exposed files (/.git/HEAD, /.env, backups). From outside, sends one request with your cookies to test CORS.")))),
+      h(doc, "label", { class: "ht-check" }, external, h(doc, "span", null, tr("Allow lookups at public services. "), h(doc, "span", { class: "ht-muted" }, tr("Sends the domain name to {services}. DNS always goes to Cloudflare or Google.", { services: EXTERNAL_SERVICES.filter((s) => s.sends !== "nothing about the site").map((s) => s.name).join(", ") })))),
       askTarget ? null : h(doc, "button", { class: "ht-btn ht-btn-primary ht-btn-wide", type: "submit" }, tr("Scan this page"))
     );
     const sync = () => {

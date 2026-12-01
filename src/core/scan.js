@@ -20,15 +20,15 @@ export const ALL_CHECKS = [].concat(headerChecks, externalChecks, scriptChecks, 
 
 export const PROFILES = {
     quick: {
-        title: 'Quick', about: 'DNS, email and everything readable from the page. No file probes and no public-service lookups. About 10 seconds.',
+        title: 'Quick', about: 'DNS, email and what the page shows. About 10 seconds.',
         external: false, crawl: false, runtime: false, maxPages: 0, maxSubdomains: 3, ctPages: 1, monitorSeconds: 0
     },
     standard: {
-        title: 'Standard', about: 'Adds certificate history, vulnerable-library lookup, file probes and a 20-page crawl. One to three minutes.',
+        title: 'Standard', about: 'Adds certificates, vulnerable libraries, exposed files and a 20-page crawl. One to three minutes.',
         external: true, crawl: true, runtime: false, maxPages: 20, maxSubdomains: 60, ctPages: 1, monitorSeconds: 0
     },
     deep: {
-        title: 'Deep', about: 'Adds a 200-page crawl, up to 400 subdomains and a 60-second runtime watch. Can take 15 minutes or more.',
+        title: 'Deep', about: 'Adds a 200-page crawl, 400 subdomains and a 60-second watch of the page. 15 minutes or more.',
         external: true, crawl: true, runtime: true, maxPages: 200, maxSubdomains: 400, ctPages: 5, monitorSeconds: 60
     }
 };
