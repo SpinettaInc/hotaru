@@ -14,8 +14,9 @@ import { scriptChecks } from './checks/scriptchecks.js';
 import { exposureChecks } from './checks/exposure.js';
 import { externalChecks, loadCertificates } from './checks/external.js';
 import { deepChecks } from './checks/deep.js';
+import { extraChecks } from './checks/extra.js';
 
-export const ALL_CHECKS = [].concat(headerChecks, externalChecks, scriptChecks, contentChecks, exposureChecks, emailChecks, dnsChecks, deepChecks);
+export const ALL_CHECKS = [].concat(headerChecks, externalChecks, scriptChecks, contentChecks, exposureChecks, emailChecks, dnsChecks, extraChecks, deepChecks);
 
 export const PROFILES = {
     quick: {
@@ -31,6 +32,17 @@ export const PROFILES = {
         external: true, crawl: true, runtime: true, maxPages: 200, maxSubdomains: 400, ctPages: 5, monitorSeconds: 60
     }
 };
+
+/* Adds the score and the fix order to a report that has its results. Also used for reports loaded from a link. */
+export function finalizeReport(report) {
+    report.score = scoreResults(report.results);
+    // Coverage is measured against the whole check list, so a run of a few chosen checks is marked partial.
+    const full = ALL_CHECKS.filter((c) => c.weight > 0).length;
+    report.score.coverage = Math.min(100, Math.round((report.score.counted / full) * 100));
+    report.score.partial = report.score.counted / full < 0.5;
+    report.priorities = prioritize(report.results).map((r) => r.id);
+    return report;
+}
 
 /*
  * options:
@@ -111,14 +123,9 @@ export async function scan(options = {}) {
         finishedAt: finishedAt.toISOString(),
         durationMs: finishedAt - startedAt,
         requests: net.stats().requests,
-        results,
-        score: scoreResults(results)
+        results
     };
-    // Coverage is measured against the whole check list, so a run of a few chosen checks is marked partial.
-    const full = ALL_CHECKS.filter((c) => c.weight > 0).length;
-    report.score.coverage = Math.min(100, Math.round((report.score.counted / full) * 100));
-    report.score.partial = report.score.counted / full < 0.5;
-    report.priorities = prioritize(results).map((r) => r.id);
+    finalizeReport(report);
     if (options.onEvent) { try { options.onEvent({ type: 'done', report }); } catch (e) { /* listener error */ } }
     return report;
 }

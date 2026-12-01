@@ -1,0 +1,51 @@
+name: Hotaru security scan
+description: Scans a website from inside a headless browser, and fails the job when the score or the findings are worse than you allow.
+branding:
+  icon: shield
+  color: yellow
+inputs:
+  url:
+    description: Address to scan, for example a staging or preview deployment.
+    required: true
+  profile:
+    description: quick, standard or deep.
+    default: standard
+  authorized:
+    description: Set to true when you may test this site. Enables the file probes.
+    default: 'false'
+  external:
+    description: Set to true to allow lookups at public services (Mozilla Observatory, Cert Spotter, RDAP).
+    default: 'false'
+  min-score:
+    description: Fail when the score is lower than this.
+    default: '0'
+  fail-on:
+    description: Fail when a finding of this severity or worse exists (critical, high, medium, low). Empty to ignore.
+    default: ''
+  output:
+    description: Folder for report.json, report.sarif, report.csv and report.pdf.
+    default: hotaru-report
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - shell: bash
+      env:
+        HOTARU_URL: ${{ inputs.url }}
+        HOTARU_PROFILE: ${{ inputs.profile }}
+        HOTARU_AUTHORIZED: ${{ inputs.authorized }}
+        HOTARU_EXTERNAL: ${{ inputs.external }}
+        HOTARU_MIN_SCORE: ${{ inputs.min-score }}
+        HOTARU_FAIL_ON: ${{ inputs.fail-on }}
+        HOTARU_OUT: ${{ inputs.output }}
+      run: |
+        set -eu
+        args=("$HOTARU_URL" --profile "$HOTARU_PROFILE" --min-score "$HOTARU_MIN_SCORE")
+        [ "$HOTARU_AUTHORIZED" = "true" ] && args+=(--authorized)
+        [ "$HOTARU_EXTERNAL" = "true" ] && args+=(--external)
+        [ -n "$HOTARU_FAIL_ON" ] && args+=(--fail-on "$HOTARU_FAIL_ON")
+        node "$GITHUB_ACTION_PATH/scripts/ci-scan.mjs" "${args[@]}" \
+          --json "$HOTARU_OUT/report.json" --sarif "$HOTARU_OUT/report.sarif" \
+          --csv "$HOTARU_OUT/report.csv" --pdf "$HOTARU_OUT/report.pdf"

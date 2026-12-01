@@ -5,7 +5,7 @@
   var base = new URL(".", window.location.href).href;
   var scriptUrl = base + "hotaru.js";
   var $ = (id) => document.getElementById(id);
-  Hotaru.createScannerUi($("scanner"), { askTarget: true });
+  Hotaru.createScannerUi($("scanner"), { askTarget: true, fromLink: true });
   var bookmarklet = "javascript:(function(){if(window.Hotaru){window.Hotaru.open();return}var s=document.createElement('script');s.src=" + JSON.stringify(scriptUrl) + ";s.setAttribute('data-hotaru','open');s.onerror=function(){alert('Hotaru could not load on this page. Its Content-Security-Policy blocks outside scripts, which is good. Use the console method instead.')};document.documentElement.appendChild(s)})()";
   var link = $("bookmarklet");
   link.setAttribute("href", bookmarklet);

@@ -3,7 +3,7 @@
 
 import { cleanHost } from './util.js';
 
-export const DNS_TYPES = { A: 1, NS: 2, CNAME: 5, SOA: 6, MX: 15, TXT: 16, AAAA: 28, CAA: 257 };
+export const DNS_TYPES = { A: 1, NS: 2, CNAME: 5, SOA: 6, MX: 15, TXT: 16, AAAA: 28, TLSA: 52, CAA: 257 };
 
 // Public resolvers that answer JSON and allow cross-origin requests.
 export const DOH_PROVIDERS = [

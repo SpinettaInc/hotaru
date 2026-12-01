@@ -31,13 +31,19 @@ const rules = {
 };
 
 export default [
-    { ignores: ['public/**', '**/node_modules/**', 'coverage/**', 'test/fixtures/**'] },
+    { ignores: ['public/**', '**/node_modules/**', 'coverage/**', 'test/fixtures/**', 'extension/hotaru.js'] },
     js.configs.recommended,
     { plugins: { '@stylistic': stylistic } },
     {
         // Everything under src runs in the browser. The core also runs in Node for the tests.
         files: ['src/**/*.js'],
         languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: globals.browser },
+        rules
+    },
+    {
+        // The browser extension's background worker.
+        files: ['extension/background.js'],
+        languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.browser, chrome: 'readonly' } },
         rules
     },
     {

@@ -484,3 +484,106 @@
     .ht-grade { font-size: 30px; }
     .ht-area { grid-template-columns: 1fr 70px 34px; }
 }
+
+/* Export, share and compare */
+
+.ht-btn-small {
+    padding: 7px 12px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.ht-buttons-small {
+    margin-top: 10px;
+    gap: 8px;
+}
+
+.ht-file-label {
+    position: relative;
+}
+
+.ht-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.ht-file-label:focus-within {
+    outline: 2px solid var(--ht-glow);
+    outline-offset: 2px;
+}
+
+.ht-message {
+    min-height: 1.2em;
+    margin-top: 10px;
+}
+
+.ht-compare {
+    margin-top: 12px;
+    padding: 16px 18px;
+    border: 1px solid var(--ht-line);
+    border-radius: 12px;
+}
+
+.ht-root .ht-compare h3 {
+    margin-top: 0;
+}
+
+.ht-compare-score {
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.ht-compare-list {
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+}
+
+.ht-compare-list li {
+    margin-bottom: 6px;
+}
+
+/* Print: the report alone, dark on white, every finding open. */
+
+@media print {
+    html.ht-printing,
+    html.ht-printing body {
+        background: #fff !important;
+    }
+
+    html.ht-printing body * {
+        visibility: hidden;
+    }
+
+    html.ht-printing .ht-report,
+    html.ht-printing .ht-report * {
+        visibility: visible;
+    }
+
+    html.ht-printing .ht-report {
+        --ht-bg: #fff;
+        --ht-panel: #fff;
+        --ht-line: #d9dee8;
+        --ht-ink: #141826;
+        --ht-muted: #5b6478;
+        --ht-glow: #2f5fd0;
+
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        color: var(--ht-ink);
+        background: #fff;
+    }
+
+    html.ht-printing .ht-buttons,
+    html.ht-printing .ht-message {
+        display: none;
+    }
+
+    html.ht-printing .ht-finding {
+        break-inside: avoid;
+    }
+}

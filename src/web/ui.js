@@ -2,9 +2,10 @@
 // Used by the web app and by the on-page panel. All DOM is built with
 // createElement and textContent, so it works under Trusted Types and a strict CSP.
 
-import { scan, downloadPdf, downloadJson, PROFILES, CATEGORIES } from '../index.js';
-import { normalizeTarget, plural } from '../core/util.js';
+import { scan, downloadPdf, downloadJson, downloadCsv, downloadSarif, shareLink, reportFromLink, buildPrompt, compareReports, PROFILES, CATEGORIES } from '../index.js';
+import { normalizeTarget } from '../core/util.js';
 import { EXTERNAL_SERVICES } from '../core/checks/external.js';
+import { translator } from './i18n.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const STATUS_LABEL = { fail: 'Fail', warn: 'Warning', pass: 'Pass', info: 'Info', skip: 'Not checked', error: 'Error' };
@@ -68,14 +69,14 @@ function ring(doc, score) {
     return svg;
 }
 
-function findingView(doc, r, open) {
+function findingView(doc, r, tr) {
     const body = [h(doc, 'p', { class: 'ht-summary' }, r.summary)];
     if (r.evidence.length) {
         body.push(h(doc, 'ul', { class: 'ht-evidence' }, r.evidence.slice(0, 20).map((e) => h(doc, 'li', null, e))));
-        if (r.evidence.length > 20) { body.push(h(doc, 'p', { class: 'ht-muted' }, 'and ' + (r.evidence.length - 20) + ' more in the JSON export')); }
+        if (r.evidence.length > 20) { body.push(h(doc, 'p', { class: 'ht-muted' }, tr('and {n} more in the JSON export', { n: r.evidence.length - 20 }))); }
     }
     if (r.actions.length) {
-        body.push(h(doc, 'h5', null, 'What to do'));
+        body.push(h(doc, 'h5', null, tr('What to do')));
         body.push(h(doc, 'ol', { class: 'ht-actions' }, r.actions.map((a) => h(doc, 'li', null, a))));
     }
     // Some links come from outside services, so only plain https links are shown.
@@ -83,15 +84,49 @@ function findingView(doc, r, open) {
     if (links.length) {
         body.push(h(doc, 'p', { class: 'ht-refs' }, links.map((ref) => h(doc, 'a', { href: ref, target: '_blank', rel: 'noopener noreferrer' }, ref.split('/')[2]))));
     }
-    return h(doc, 'details', { class: 'ht-finding ht-' + r.status, open },
+    return h(doc, 'details', { class: 'ht-finding ht-' + r.status },
         h(doc, 'summary', null,
-            h(doc, 'span', { class: 'ht-pill ht-pill-' + r.status }, STATUS_LABEL[r.status]),
-            r.status === 'fail' || r.status === 'warn' ? h(doc, 'span', { class: 'ht-pill ht-sev-' + r.severity }, r.severity) : null,
+            h(doc, 'span', { class: 'ht-pill ht-pill-' + r.status }, tr(STATUS_LABEL[r.status])),
+            r.status === 'fail' || r.status === 'warn' ? h(doc, 'span', { class: 'ht-pill ht-sev-' + r.severity }, tr(r.severity)) : null,
             h(doc, 'span', { class: 'ht-finding-title' }, r.title)),
         h(doc, 'div', { class: 'ht-finding-body' }, body));
 }
 
-export function renderReport(doc, report, { onAgain, embed } = {}) {
+/* Writes text to the clipboard and says so on the button. */
+function copyText(win, text, button, tr) {
+    const label = button.textContent;
+    const say = (message) => {
+        button.textContent = message;
+        win.setTimeout(() => { button.textContent = label; }, 2200);
+    };
+    if (!win.navigator.clipboard) { say(tr('Copy was blocked by the browser')); return; }
+    win.navigator.clipboard.writeText(text).then(() => say(tr('Copied')), () => say(tr('Copy was blocked by the browser')));
+}
+
+function comparisonView(doc, diff, old, tr) {
+    const item = (e) => h(doc, 'li', null, h(doc, 'span', { class: 'ht-pill ht-sev-' + e.severity }, tr(e.severity)), ' ', e.title);
+    const delta = diff.delta === null ? '' : (diff.delta > 0 ? '+' : '') + diff.delta;
+    return h(doc, 'div', { class: 'ht-compare' },
+        h(doc, 'h3', null, tr('Changes since {date}', { date: String(diff.before.when).slice(0, 10) })),
+        h(doc, 'p', { class: 'ht-compare-score ht-tone-' + (diff.delta > 0 ? 'good' : (diff.delta < 0 ? 'bad' : 'none')) }, tr('Score {before} to {after} ({delta})', { before: diff.before.score === null ? '-' : diff.before.score, after: diff.after.score === null ? '-' : diff.after.score, delta: delta || '0' })),
+        diff.sameSite ? null : h(doc, 'p', { class: 'ht-note ht-note-bad' }, tr('The earlier report is for a different site ({host}).', { host: old.target.host })),
+        diff.sameView ? null : h(doc, 'p', { class: 'ht-note' }, tr('One report is an outside view and the other an inside view, so only the checks that ran in both are compared.')),
+        diff.introduced.length ? h(doc, 'div', null, h(doc, 'h5', null, tr('New ({n})', { n: diff.introduced.length })), h(doc, 'ul', { class: 'ht-compare-list' }, diff.introduced.map(item))) : null,
+        diff.fixed.length ? h(doc, 'div', null, h(doc, 'h5', null, tr('Fixed ({n})', { n: diff.fixed.length })), h(doc, 'ul', { class: 'ht-compare-list' }, diff.fixed.map(item))) : null,
+        h(doc, 'p', { class: 'ht-muted' }, tr('Still open: {n}. Compared {compared} checks.', { n: diff.stillOpen.length, compared: diff.compared }),
+            diff.scripts.added.length + diff.scripts.changed.length + diff.scripts.removed.length ? ' ' + tr('Scripts: {added} added, {changed} changed, {removed} removed.', { added: diff.scripts.added.length, changed: diff.scripts.changed.length, removed: diff.scripts.removed.length }) : ''),
+        diff.scripts.added.concat(diff.scripts.changed).length ? h(doc, 'ul', { class: 'ht-evidence' }, diff.scripts.added.map((s) => h(doc, 'li', null, '+ ' + s)).concat(diff.scripts.changed.map((s) => h(doc, 'li', null, '~ ' + s)))) : null);
+}
+
+/*
+ * Builds the report view.
+ *   onAgain  called by the "New scan" button
+ *   embed    true inside the on-page panel (no print, no link to the page's sections)
+ *   lang     interface language, defaults to the page's
+ *   banner   a line shown at the top, for sample reports
+ */
+export function renderReport(doc, report, { onAgain, embed, lang, banner } = {}) {
+    const tr = translator(lang || doc.documentElement.lang);
     const s = report.score;
     const byId = new Map(report.results.map((r) => [r.id, r]));
     const top = report.priorities.slice(0, 6).map((id) => byId.get(id));
@@ -99,56 +134,102 @@ export function renderReport(doc, report, { onAgain, embed } = {}) {
     const win = doc.defaultView;
 
     const notes = [];
+    if (banner) { notes.push(h(doc, 'p', { class: 'ht-note ht-note-bad' }, tr(banner))); }
+    if (report.shared) { notes.push(h(doc, 'p', { class: 'ht-note ht-note-bad' }, tr('This report was opened from a link. It was not produced by a scan in this browser, and the link could have been edited.'))); }
     if (s.capped) { notes.push(h(doc, 'p', { class: 'ht-note ht-note-bad' }, s.capReason)); }
-    if (report.cancelled) { notes.push(h(doc, 'p', { class: 'ht-note ht-note-bad' }, 'The scan was cancelled, so this report is partial.')); }
+    if (report.cancelled) { notes.push(h(doc, 'p', { class: 'ht-note ht-note-bad' }, tr('The scan was cancelled, so this report is partial.'))); }
     if (report.mode === 'remote') {
         notes.push(h(doc, 'p', { class: 'ht-note' },
-            'This is the outside view: DNS, email, certificates and public services. A browser cannot read another site\'s headers, scripts or cookies. ',
-            embed ? null : h(doc, 'a', { href: '#inside' }, 'Scan from inside the site'), embed ? null : ' to check the rest.'));
+            tr('This is the outside view: DNS, email, certificates and public services. A browser cannot read another site\'s headers, scripts or cookies. '),
+            embed ? null : h(doc, 'a', { href: '#inside' }, tr('Scan from inside the site')), embed ? null : tr(' to check the rest.')));
     }
+    if (tr.translated) { notes.push(h(doc, 'p', { class: 'ht-muted' }, tr('Findings and fix steps are in English.'))); }
 
-    return h(doc, 'div', { class: 'ht-report' },
+    const compareSlot = h(doc, 'div', null);
+    const message = h(doc, 'p', { class: 'ht-muted ht-message', 'aria-live': 'polite' }, '');
+    const picker = h(doc, 'input', { type: 'file', accept: '.json,application/json', class: 'ht-file', 'aria-label': tr('Compare with an earlier report'), onchange: () => {
+        const file = picker.files && picker.files[0];
+        if (!file) { return; }
+        file.text().then((text) => {
+            const old = JSON.parse(text);
+            if (!old || !Array.isArray(old.results) || !old.target || !old.score) { throw new Error('shape'); }
+            compareSlot.textContent = '';
+            compareSlot.appendChild(comparisonView(doc, compareReports(old, report), old, tr));
+            message.textContent = '';
+        }).catch(() => { message.textContent = tr('That file is not a Hotaru JSON report.'); });
+        picker.value = '';
+    } });
+    const small = (label, onclick) => h(doc, 'button', { class: 'ht-btn ht-btn-small', type: 'button', onclick }, tr(label));
+
+    const root = h(doc, 'div', { class: 'ht-report' },
         h(doc, 'div', { class: 'ht-score' },
             ring(doc, s.score),
             h(doc, 'div', { class: 'ht-score-text' },
-                h(doc, 'p', { class: 'ht-grade ht-tone-' + tone(s.score) }, 'Grade ' + s.grade, s.partial ? h(doc, 'span', { class: 'ht-partial' }, 'partial: ' + s.coverage + '% of checks') : null),
+                h(doc, 'p', { class: 'ht-grade ht-tone-' + tone(s.score) }, tr('Grade {grade}', { grade: s.grade }), s.partial ? h(doc, 'span', { class: 'ht-partial' }, tr('partial: {n}% of checks', { n: s.coverage })) : null),
                 h(doc, 'p', { class: 'ht-target' }, report.target.host),
                 h(doc, 'p', { class: 'ht-counts' },
-                    ['critical', 'high', 'medium', 'low'].map((sev) => h(doc, 'span', { class: 'ht-count' + (s.counts[sev] ? ' ht-sev-' + sev : '') }, s.counts[sev] + ' ' + sev))),
-                h(doc, 'p', { class: 'ht-muted' }, s.counted + ' checks counted, ' + s.coverage + '% of the full list. ' + plural(report.requests, 'request') + ' in ' + Math.max(1, Math.round(report.durationMs / 1000)) + ' s, all from this browser.'))),
+                    ['critical', 'high', 'medium', 'low'].map((sev) => h(doc, 'span', { class: 'ht-count' + (s.counts[sev] ? ' ht-sev-' + sev : '') }, s.counts[sev] + ' ' + tr(sev)))),
+                h(doc, 'p', { class: 'ht-muted' }, tr('{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.', { counted: s.counted, coverage: s.coverage, requests: report.requests, seconds: Math.max(1, Math.round(report.durationMs / 1000)) })))),
         notes,
         h(doc, 'div', { class: 'ht-buttons' },
-            h(doc, 'button', { class: 'ht-btn ht-btn-primary', type: 'button', onclick: () => downloadPdf(report, win) }, 'Download PDF report'),
-            h(doc, 'button', { class: 'ht-btn', type: 'button', onclick: () => downloadJson(report, win) }, 'Download JSON'),
-            onAgain ? h(doc, 'button', { class: 'ht-btn', type: 'button', onclick: onAgain }, 'New scan') : null),
-        h(doc, 'h3', null, 'What to fix first'),
+            h(doc, 'button', { class: 'ht-btn ht-btn-primary', type: 'button', onclick: () => downloadPdf(report, win) }, tr('Download PDF report')),
+            h(doc, 'button', { class: 'ht-btn', type: 'button', 'data-action': 'prompt', onclick: (e) => copyText(win, buildPrompt(report), e.currentTarget, tr) }, tr('Copy fix prompt for an AI assistant')),
+            onAgain ? h(doc, 'button', { class: 'ht-btn', type: 'button', onclick: onAgain }, tr('New scan')) : null),
+        h(doc, 'div', { class: 'ht-buttons ht-buttons-small' },
+            small('JSON', () => downloadJson(report, win)),
+            small('CSV', () => downloadCsv(report, win)),
+            small('SARIF', () => downloadSarif(report, win)),
+            embed ? null : small('Print', () => {
+                root.querySelectorAll('details').forEach((d) => { d.open = true; });
+                doc.documentElement.classList.add('ht-printing');
+                win.addEventListener('afterprint', () => doc.documentElement.classList.remove('ht-printing'), { once: true });
+                win.print();
+            }),
+            h(doc, 'button', { class: 'ht-btn ht-btn-small', type: 'button', 'data-action': 'share', onclick: (e) => {
+                const button = e.currentTarget;
+                // In the panel the link opens the Hotaru site when it is known, otherwise this page.
+                const base = (win.Hotaru && win.Hotaru.shareBase) || win.location.href;
+                shareLink(report, base).then((link) => {
+                    copyText(win, link, button, tr);
+                    message.textContent = tr('The link holds the whole report, including host names and paths. Send it only to people who may see them.');
+                }, (err) => { message.textContent = err.message; });
+            } }, tr('Copy share link')),
+            h(doc, 'label', { class: 'ht-btn ht-btn-small ht-file-label' }, tr('Compare with an earlier report'), picker)),
+        message,
+        compareSlot,
+        h(doc, 'h3', null, tr('What to fix first')),
         top.length
             ? h(doc, 'ol', { class: 'ht-top' }, top.map((r) => h(doc, 'li', null,
-                h(doc, 'span', { class: 'ht-pill ht-sev-' + r.severity }, r.severity), ' ',
+                h(doc, 'span', { class: 'ht-pill ht-sev-' + r.severity }, tr(r.severity)), ' ',
                 h(doc, 'strong', null, r.title),
                 h(doc, 'span', { class: 'ht-top-action' }, r.actions[0] || r.summary))))
-            : h(doc, 'p', { class: 'ht-muted' }, 'Nothing needs fixing in the checks that ran.'),
-        h(doc, 'h3', null, 'Score by area'),
+            : h(doc, 'p', { class: 'ht-muted' }, tr('Nothing needs fixing in the checks that ran.')),
+        h(doc, 'h3', null, tr('Score by area')),
         h(doc, 'div', { class: 'ht-areas' }, s.categories.map((c) => h(doc, 'div', { class: 'ht-area' },
-            h(doc, 'span', { class: 'ht-area-name' }, c.title, c.skipped && c.score !== null ? h(doc, 'span', { class: 'ht-muted' }, ' (' + c.skipped + ' not run)') : null),
+            h(doc, 'span', { class: 'ht-area-name' }, tr(c.title), c.skipped && c.score !== null ? h(doc, 'span', { class: 'ht-muted' }, ' (' + tr('{n} not run', { n: c.skipped }) + ')') : null),
             h(doc, 'span', { class: 'ht-bar' }, h(doc, 'span', { class: 'ht-bar-fill ht-tone-' + tone(c.score), style: 'width:' + (c.score || 0) + '%' })),
-            h(doc, 'span', { class: 'ht-area-score' }, c.score === null ? 'n/a' : String(c.score))))),
-        h(doc, 'h3', null, 'All findings'),
+            h(doc, 'span', { class: 'ht-area-score' }, c.score === null ? tr('n/a') : String(c.score))))),
+        h(doc, 'h3', null, tr('All findings')),
         CATEGORIES.map((category) => {
             const mine = report.results.filter((r) => r.category === category.id).sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
             if (!mine.length) { return null; }
             return h(doc, 'section', { class: 'ht-category' },
-                h(doc, 'h4', null, category.title),
-                mine.map((r) => findingView(doc, r, false)));
+                h(doc, 'h4', null, tr(category.title)),
+                mine.map((r) => findingView(doc, r, tr)));
         }));
+    return root;
 }
 
 /*
  * Mounts the scanner into `root`.
  *   askTarget  true shows a field for the domain (web app); false scans the current page (panel)
+ *   embed      true inside the on-page panel
+ *   lang       interface language, defaults to the page's
+ *   fromLink   true to open a report carried in the page address (#r=...) when there is one
  */
-export function createScannerUi(root, { win = window, askTarget = true, embed = false } = {}) {
+export function createScannerUi(root, { win = window, askTarget = true, embed = false, lang, fromLink = false } = {}) {
     const doc = win.document;
+    const tr = translator(lang || doc.documentElement.lang);
     let controller = null;
 
     const show = (...nodes) => {
@@ -156,12 +237,18 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
         nodes.flat().forEach((n) => n && root.appendChild(n));
     };
 
+    function showReport(report, options) {
+        show(renderReport(doc, report, { onAgain: () => form('', options || {}), embed, lang }));
+        // Not composed: on someone else's page the event stays inside the panel's shadow root.
+        root.dispatchEvent(new win.CustomEvent('hotaru:report', { detail: report, bubbles: true, composed: false }));
+    }
+
     function form(message, previous = {}) {
-        const target = h(doc, 'input', { class: 'ht-input', type: 'text', name: 'target', placeholder: 'example.com', autocomplete: 'url', spellcheck: 'false', autocapitalize: 'off', value: previous.target || '', 'aria-label': 'Domain or URL to scan' });
+        const target = h(doc, 'input', { class: 'ht-input', type: 'text', name: 'target', placeholder: 'example.com', autocomplete: 'url', spellcheck: 'false', autocapitalize: 'off', value: previous.target || '', 'aria-label': tr('Domain or URL to scan') });
         const profile = previous.profile || 'standard';
         const radios = Object.entries(PROFILES).map(([id, p]) => h(doc, 'label', { class: 'ht-choice' },
             h(doc, 'input', { type: 'radio', name: 'ht-profile', value: id, checked: id === profile }),
-            h(doc, 'span', null, h(doc, 'strong', null, p.title), h(doc, 'span', { class: 'ht-muted' }, p.about))));
+            h(doc, 'span', null, h(doc, 'strong', null, tr(p.title)), h(doc, 'span', { class: 'ht-muted' }, tr(p.about)))));
         const authorized = h(doc, 'input', { type: 'checkbox', name: 'authorized', checked: Boolean(previous.authorized) });
         const external = h(doc, 'input', { type: 'checkbox', name: 'external', checked: previous.external !== false });
         const error = h(doc, 'p', { class: 'ht-error', role: 'alert' }, message || '');
@@ -178,12 +265,12 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
             }
             run(options);
         } },
-        askTarget ? h(doc, 'div', { class: 'ht-row' }, target, h(doc, 'button', { class: 'ht-btn ht-btn-primary', type: 'submit' }, 'Scan')) : null,
+        askTarget ? h(doc, 'div', { class: 'ht-row' }, target, h(doc, 'button', { class: 'ht-btn ht-btn-primary', type: 'submit' }, tr('Scan'))) : null,
         error,
-        h(doc, 'fieldset', { class: 'ht-choices' }, h(doc, 'legend', null, 'How thorough'), radios),
-        h(doc, 'label', { class: 'ht-check' }, authorized, h(doc, 'span', null, 'I own this site or have permission to test it. ', h(doc, 'span', { class: 'ht-muted' }, 'Lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups) when it runs on the site. Without this it only reads what any visitor is sent.'))),
-        h(doc, 'label', { class: 'ht-check' }, external, h(doc, 'span', null, 'Allow lookups at public services. ', h(doc, 'span', { class: 'ht-muted' }, 'Your browser sends the domain name to ' + EXTERNAL_SERVICES.map((s) => s.name).join(', ') + '. DNS questions always go to Cloudflare or Google DNS over HTTPS.'))),
-        askTarget ? null : h(doc, 'button', { class: 'ht-btn ht-btn-primary ht-btn-wide', type: 'submit' }, 'Scan this page'));
+        h(doc, 'fieldset', { class: 'ht-choices' }, h(doc, 'legend', null, tr('How thorough')), radios),
+        h(doc, 'label', { class: 'ht-check' }, authorized, h(doc, 'span', null, tr('I own this site or have permission to test it. '), h(doc, 'span', { class: 'ht-muted' }, tr('Lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups) when it runs on the site. Without this it only reads what any visitor is sent.')))),
+        h(doc, 'label', { class: 'ht-check' }, external, h(doc, 'span', null, tr('Allow lookups at public services. '), h(doc, 'span', { class: 'ht-muted' }, tr('Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.', { services: EXTERNAL_SERVICES.filter((s) => s.sends !== 'nothing about the site').map((s) => s.name).join(', ') })))),
+        askTarget ? null : h(doc, 'button', { class: 'ht-btn ht-btn-primary ht-btn-wide', type: 'submit' }, tr('Scan this page')));
         // A quick scan never probes files or calls public services, so those two choices are switched off for it.
         const sync = () => {
             const chosen = el.querySelector('input[name="ht-profile"]:checked');
@@ -195,21 +282,21 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
         el.addEventListener('change', sync);
         sync();
         show(el);
-        if (askTarget && !embed) { target.focus({ preventScroll: true }); }
+        if (askTarget && !embed && !fromLink) { target.focus({ preventScroll: true }); }
     }
 
     async function run(options) {
         controller = new AbortController();
         const rows = new Map();
         const bar = h(doc, 'span', { class: 'ht-bar-fill ht-tone-glow', style: 'width:2%' });
-        const status = h(doc, 'p', { class: 'ht-progress-text', 'aria-live': 'polite' }, 'Starting');
+        const status = h(doc, 'p', { class: 'ht-progress-text', 'aria-live': 'polite' }, tr('Starting'));
         const list = h(doc, 'ul', { class: 'ht-checklist' });
-        const cancel = h(doc, 'button', { class: 'ht-btn', type: 'button', onclick: () => { controller.abort(); cancel.disabled = true; cancel.textContent = 'Stopping'; } }, 'Stop and show what was found');
+        const cancel = h(doc, 'button', { class: 'ht-btn', type: 'button', onclick: () => { controller.abort(); cancel.disabled = true; cancel.textContent = tr('Stopping'); } }, tr('Stop and show what was found'));
         show(h(doc, 'div', { class: 'ht-running' },
-            h(doc, 'h3', null, 'Scanning ' + (askTarget ? options.target : win.location.host)),
+            h(doc, 'h3', null, tr('Scanning {target}', { target: askTarget ? options.target : win.location.host })),
             h(doc, 'span', { class: 'ht-bar ht-bar-big' }, bar),
             status,
-            h(doc, 'p', { class: 'ht-muted' }, 'The scan runs in this tab. Keep it open. Long scans carry on while you read other tabs, a little slower.'),
+            h(doc, 'p', { class: 'ht-muted' }, tr('The scan runs in this tab. Keep it open. Long scans carry on while you read other tabs, a little slower.')),
             cancel,
             list));
         const onEvent = (event) => {
@@ -226,21 +313,21 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
             if (event.type === 'check-end') {
                 const row = rows.get(event.id);
                 row.className = 'ht-row-' + event.result.status;
-                row.lastChild.textContent = STATUS_LABEL[event.result.status];
+                row.lastChild.textContent = tr(STATUS_LABEL[event.result.status]);
                 bar.style.width = Math.max(2, Math.round((event.done / event.total) * 100)) + '%';
-                status.textContent = event.done + ' of ' + event.total + ' checks done';
+                status.textContent = tr('{done} of {total} checks done', { done: event.done, total: event.total });
             }
         };
         try {
-            const report = await scan({ ...options, window: win, signal: controller.signal, onEvent });
-            show(renderReport(doc, report, { onAgain: () => form('', options), embed }));
-            // Not composed: on someone else's page the event stays inside the panel's shadow root.
-            root.dispatchEvent(new win.CustomEvent('hotaru:report', { detail: report, bubbles: true, composed: false }));
+            showReport(await scan({ ...options, window: win, signal: controller.signal, onEvent }), options);
         } catch (err) {
-            form('The scan could not run: ' + (err && err.message ? err.message : String(err)), options);
+            form(tr('The scan could not run: ') + (err && err.message ? err.message : String(err)), options);
         }
     }
 
     form();
-    return { stop: () => controller && controller.abort() };
+    if (fromLink && /^#r=/.test(win.location.hash)) {
+        reportFromLink(win.location.hash).then((report) => { if (report) { showReport(report); } });
+    }
+    return { stop: () => controller && controller.abort(), showReport };
 }

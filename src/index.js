@@ -1,7 +1,9 @@
 /*! Hotaru security scanner. GPL-3.0-or-later. https://spinetta.tech */
 // Public API. Everything here runs in the browser.
 
-import { scan as coreScan, PROFILES, ALL_CHECKS } from './core/scan.js';
+import { scan as coreScan, finalizeReport, PROFILES, ALL_CHECKS } from './core/scan.js';
+import { buildSarif, buildCsv, buildPrompt, compareReports } from './core/exports.js';
+import { encodeShare, decodeShare } from './core/share.js';
 import { createNet } from './core/net.js';
 import { normalizeTarget, VERSION } from './core/util.js';
 import { buildPdf, reportFileName } from './core/report/report.js';
@@ -83,4 +85,23 @@ export function downloadJson(report, win = window) {
     download(win, JSON.stringify(report, null, 2), reportFileName(report, 'json'), 'application/json');
 }
 
-export { buildPdf, reportFileName, PROFILES, ALL_CHECKS, CATEGORIES, GRADES, VERSION };
+export function downloadSarif(report, win = window) {
+    download(win, JSON.stringify(buildSarif(report), null, 2), reportFileName(report, 'sarif'), 'application/sarif+json');
+}
+
+export function downloadCsv(report, win = window) {
+    // The byte order mark makes Excel read the file as UTF-8.
+    download(win, '\ufeff' + buildCsv(report), reportFileName(report, 'csv'), 'text/csv');
+}
+
+/* A link that carries the report in its fragment. Nothing is uploaded. */
+export async function shareLink(report, baseUrl) {
+    return String(baseUrl).split('#')[0] + '#' + await encodeShare(report);
+}
+
+/* The report carried by a link made with shareLink(), or null. */
+export function reportFromLink(fragment) {
+    return decodeShare(fragment, ALL_CHECKS, finalizeReport);
+}
+
+export { buildPdf, reportFileName, buildSarif, buildCsv, buildPrompt, compareReports, finalizeReport, PROFILES, ALL_CHECKS, CATEGORIES, GRADES, VERSION };

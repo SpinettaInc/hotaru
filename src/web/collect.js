@@ -9,6 +9,7 @@ import { siteOf, hostOfUrl, sha256Hex, truncate } from '../core/util.js';
 import { findSecrets } from '../core/scripts.js';
 
 export const SELF_ATTRIBUTE = 'data-hotaru';
+let extensionCookies = null;
 const NON_SCRIPT_TYPE = /json|template|html|importmap|speculationrules|x-|text\/plain/i;
 const CARD_FIELD = /card.?num|cc.?num|ccnum|cardnumber|cvv|cvc|card.?code|security.?code/i;
 
@@ -273,6 +274,47 @@ function readStorage(win) {
     return out;
 }
 
+const CONSENT_TOOLS = [
+    ['OneTrust', (w) => w.OneTrust || w.OptanonWrapper], ['Cookiebot', (w) => w.Cookiebot], ['CookieYes', (w) => w.cookieyes || w.getCkyConsent],
+    ['Usercentrics', (w) => w.UC_UI || w.usercentrics], ['iubenda', (w) => w._iub], ['Osano', (w) => w.Osano], ['Complianz', (w) => w.cmplz_set_consent || w.complianz],
+    ['Didomi', (w) => w.Didomi || w.didomiOnReady], ['Klaro', (w) => w.klaro], ['Termly', (w) => w.Termly], ['a TCF consent tool', (w) => typeof w.__tcfapi === 'function']
+];
+const CONSENT_STORED = /^(OptanonAlertBoxClosed|OptanonConsent|CookieConsent|cookieyes-consent|euconsent-v2|_iub_cs-|cmplz_|didomi_token|klaro|cookie_consent|cookieconsent_status|osano_consentmanager|termly|uc_user_interaction)/i;
+
+/* Service workers, the CMS behind the page and the state of its consent tool. */
+async function readPlatform(win, snap) {
+    const doc = win.document;
+    const out = { serviceWorkers: [], cacheNames: 0, generator: '', cms: null, consent: { cmp: null, decided: false } };
+    try {
+        const regs = win.navigator.serviceWorker ? await win.navigator.serviceWorker.getRegistrations() : [];
+        out.serviceWorkers = regs.map((r) => ({ scope: r.scope, script: ((r.active || r.waiting || r.installing) || {}).scriptURL || '' }));
+    } catch (e) { /* blocked or not a secure page */ }
+    try {
+        out.cacheNames = win.caches ? (await win.caches.keys()).length : 0;
+    } catch (e) { /* blocked */ }
+    const meta = doc.querySelector('meta[name="generator" i]');
+    out.generator = meta ? truncate(meta.getAttribute('content') || '', 80) : '';
+    const sources = snap.scripts.map((s) => s.src).concat(snap.styles.map((s) => s.href)).join(' ');
+    if (/wordpress/i.test(out.generator) || /\/wp-(content|includes)\//.test(sources)) {
+        out.cms = 'wordpress';
+    } else if (/drupal/i.test(out.generator) || win.drupalSettings || win.Drupal || /\/sites\/(default|all)\/|\/core\/misc\/drupal/.test(sources)) {
+        out.cms = 'drupal';
+    } else if (win.Shopify || /cdn\.shopify\.com/.test(sources)) {
+        out.cms = 'shopify';
+    }
+    for (const [name, test] of CONSENT_TOOLS) {
+        let present = false;
+        try { present = Boolean(test(win)); } catch (e) { /* guarded property */ }
+        if (present) { out.consent.cmp = name; break; }
+    }
+    let stored = snap.cookies.some((c) => CONSENT_STORED.test(c.name));
+    try {
+        for (let i = 0; i < win.localStorage.length && !stored; i++) { stored = CONSENT_STORED.test(win.localStorage.key(i) || ''); }
+    } catch (e) { /* storage blocked */ }
+    out.consent.decided = stored;
+    return out;
+}
+
 /* Downloads script sources so they can be hashed and analysed. */
 async function loadScripts(scripts, origin, net, onProgress) {
     const queue = scripts.filter((s) => !s.self);
@@ -320,6 +362,18 @@ export async function collectPage(win, net, onProgress) {
         }
     }
     snap.cookies = await readCookies(win);
+    // The browser extension passes in every cookie with its flags (never the values).
+    // It is taken off the page straight away, so the page's own scripts do not get to read cookie names they could not see before.
+    if (win.__hotaruExtension && Array.isArray(win.__hotaruExtension.cookies)) {
+        extensionCookies = win.__hotaruExtension.cookies;
+        try { delete win.__hotaruExtension; } catch (e) { win.__hotaruExtension = undefined; }
+    }
+    const fromExtension = extensionCookies;
+    if (fromExtension) {
+        snap.cookies = fromExtension.slice(0, 300).map((c) => ({ name: String(c.name || ''), httpOnly: c.httpOnly === true, secure: c.secure === true, sameSite: typeof c.sameSite === 'string' ? c.sameSite.toLowerCase().replace('no_restriction', 'none') : null }));
+        snap.cookiesComplete = true;
+    }
+    Object.assign(snap, await readPlatform(win, snap));
     snap.storage = readStorage(win);
     snap.libs = readLibs(win);
     try {

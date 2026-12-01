@@ -34,18 +34,18 @@ Three ways to get the inside view, all offered on the app page:
 
 ## What it checks
 
-43 checks in eight areas. Each returns a status, a severity, the evidence, and numbered actions.
+48 checks in eight areas. Each returns a status, a severity, the evidence, and numbered actions.
 
 | Area | Checks |
 |---|---|
 | HTTPS and certificates | HTTPS in use, HSTS, certificates in Certificate Transparency logs (expiry, issuers, host names) |
 | Security headers | Content-Security-Policy evaluated rule by rule, clickjacking protection, nosniff, Referrer-Policy, Permissions-Policy, cross-origin isolation, CORS, consistency across crawled pages, Mozilla Observatory as a second opinion |
 | Scripts and supply chain | Script inventory with SHA-256 hashes, known-bad and look-alike hosts, hostile code patterns, hosts that no longer resolve, vulnerable libraries (retire.js database), Subresource Integrity, DOM XSS and postMessage leads, changes since the last scan |
-| Page content | Session cookies readable by script, tokens in web storage, mixed content, insecure and cross-site forms, hidden third-party frames, inline script, interactive surface, the same across crawled pages |
-| Exposed files | 39 well-known paths (`.git`, `.env`, dumps, backups, debug pages, logs), keys in page source, source maps, directory listing, version headers, security.txt |
-| Email | SPF (with recursive lookup count), DMARC, DKIM selectors, MTA-STS and TLS-RPT |
-| DNS | DNSSEC, CAA, name servers, dangling aliases across subdomains found in certificates |
-| Runtime | A timed watch of the live page: hosts contacted after load, scripts and frames injected later, CSP violations, requests fired while someone types in a password or card field |
+| Page content | Trackers that load before a consent choice. Session cookies readable by script, tokens in web storage, mixed content, insecure and cross-site forms, hidden third-party frames, inline script, interactive surface, the same across crawled pages |
+| Exposed files | 39 well-known paths (`.git`, `.env`, dumps, backups, debug pages, logs), keys in page source, source maps, directory listing, version headers, security.txt, WordPress and Drupal specifics (user listing, xmlrpc.php, changelog files) |
+| Email | SPF (with recursive lookup count), DMARC, DKIM selectors, MTA-STS and TLS-RPT, BIMI |
+| DNS | DNSSEC, CAA, name servers, dangling aliases across subdomains found in certificates, registration expiry and transfer lock (RDAP), DANE |
+| Runtime | A timed watch of the live page: hosts contacted after load, scripts and frames injected later, CSP violations, requests fired while someone types in a password or card field. Registered service workers |
 
 ### Scan profiles
 
@@ -56,6 +56,51 @@ Three ways to get the inside view, all offered on the app page:
 | `deep` | 200-page crawl, up to 400 subdomains, 60-second runtime watch | 15 minutes or more |
 
 Long scans run as an async queue with a concurrency limit, a time limit per check, progress events and a stop button that keeps what was found so far.
+
+## After the scan
+
+The report view has these, all built in the browser:
+
+| Button | What you get |
+|---|---|
+| Download PDF report | The report as a PDF. [Example](docs/example-report.pdf) |
+| Copy fix prompt for an AI assistant | The top findings as a prompt for an assistant that has your code open. Evidence from the site is fenced and labelled as data |
+| JSON, CSV, SARIF | The full report, a spreadsheet of checks and scripts, and SARIF 2.1.0 for GitHub code scanning or DefectDojo |
+| Print | The report alone, dark on white, every finding open. Use it for an accessible PDF or for text the built-in PDF cannot draw |
+| Copy share link | The whole report packed into the part of a link after `#`, which browsers never send to a server. Up to about 24 KB, and evidence is trimmed to fit |
+| Compare with an earlier report | Load a JSON export from before: score change, what was fixed, what is new, which scripts changed |
+
+A report opened from a share link is rebuilt from the check list in the page and marked as such, because anyone can write a link.
+
+## In CI
+
+```sh
+node scripts/ci-scan.mjs https://staging.example.com \
+    --profile standard --authorized --min-score 70 --fail-on high \
+    --json report.json --sarif report.sarif --pdf report.pdf
+```
+
+The command opens the address in headless Chrome, runs the scan inside the page and exits with 1 when the score or the findings are worse than you allow. As a GitHub Action:
+
+```yaml
+- uses: SpinettaInc/hotaru@main
+  with:
+    url: https://staging.example.com
+    authorized: 'true'
+    fail-on: high
+- uses: github/codeql-action/upload-sarif@v3
+  if: always()
+  with:
+    sarif_file: hotaru-report/report.sarif
+```
+
+Public-service lookups are off by default in CI, because runners share addresses and hit the rate limits.
+
+## Browser extension
+
+`extension/` is a Manifest V3 extension for Chrome and Edge. Load it with "Load unpacked" on `chrome://extensions`. A click on its button opens the Hotaru panel on the current tab. It works where a Content-Security-Policy blocks the bookmarklet, and it reads the flags of every cookie, including HttpOnly ones that page scripts cannot see. It asks for the active tab only, and passes cookie names and flags to the scan, never values.
+
+It has been syntax-checked and unit-tested, but not yet loaded into a browser by its author or submitted to a store.
 
 ## Score
 
@@ -84,6 +129,7 @@ Grades: A+ from 95, A from 85, B from 70, C from 55, D from 40, F below. The cod
 - Malicious scripts are often gated by device, hour, referrer or cooldown, so one clean scan does not clear a site.
 - HttpOnly cookies, the TLS configuration and other origins' headers are invisible to page script.
 - "First-party" is decided with a short public-suffix heuristic, not the full list.
+- The interface has Japanese labels (it follows the page's `lang`). Findings and fix steps are English only.
 - Only scan sites you own or have permission to test.
 
 ## API
@@ -107,6 +153,12 @@ report.priorities   // ids of findings to fix, worst first
 Hotaru.downloadPdf(report);
 Hotaru.downloadJson(report);
 Hotaru.buildPdf(report);        // Uint8Array
+Hotaru.buildSarif(report);      // SARIF 2.1.0 object
+Hotaru.buildCsv(report);        // text
+Hotaru.buildPrompt(report);     // prompt for an AI assistant
+Hotaru.compareReports(before, after);
+await Hotaru.shareLink(report, 'https://your-host/');   // link with the report after #
+await Hotaru.reportFromLink(location.hash);             // report or null
 Hotaru.open();                  // the on-page panel
 ```
 
@@ -129,8 +181,10 @@ There are no runtime dependencies. The PDF writer (`src/core/report/pdf.js`) is 
 
 ```text
 src/core/          engine, scoring, checks, PDF. No DOM, runs in Node for tests.
-src/web/           page collector, runtime monitor, UI, on-page panel, web app
-scripts/           build and the browser check
+src/web/           page collector, runtime monitor, UI and its Japanese labels, on-page panel, web app
+extension/         browser extension
+scripts/           build, the browser check and the CI scan command
+action.yml         GitHub Action
 test/              unit tests and a deliberately weak fixture site
 ```
 

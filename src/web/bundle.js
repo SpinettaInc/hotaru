@@ -7,7 +7,9 @@ import { open } from './overlay.js';
 import { createScannerUi, renderReport } from './ui.js';
 import { SELF_ATTRIBUTE } from './collect.js';
 
-const Hotaru = { ...api, open, createScannerUi, renderReport };
+import { translator } from './i18n.js';
+
+const Hotaru = { ...api, open, createScannerUi, renderReport, translator };
 
 if (typeof window !== 'undefined') {
     window.Hotaru = Hotaru;

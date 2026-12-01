@@ -1,0 +1,1121 @@
+{
+ "tool": "Hotaru",
+ "version": "0.1.0",
+ "target": {
+  "url": "http://weak-shop.test/",
+  "host": "weak-shop.test",
+  "origin": "http://weak-shop.test"
+ },
+ "mode": "page",
+ "profile": "standard",
+ "authorized": true,
+ "capabilities": [
+  "page",
+  "active",
+  "crawl"
+ ],
+ "cancelled": false,
+ "startedAt": "2026-12-01T03:35:41.128Z",
+ "finishedAt": "2026-12-01T03:35:42.795Z",
+ "durationMs": 1667,
+ "requests": 45,
+ "results": [
+  {
+   "id": "transport.https",
+   "category": "transport",
+   "title": "HTTPS",
+   "weight": 6,
+   "long": false,
+   "status": "fail",
+   "severity": "critical",
+   "summary": "The page is served over plain HTTP. Anyone on the network path can read and change it.",
+   "evidence": [],
+   "actions": [
+    "Install a certificate. Let's Encrypt issues them free and most hosts automate it.",
+    "Redirect every http:// URL to https:// with a 301.",
+    "Then add the Strict-Transport-Security header."
+   ],
+   "refs": [
+    "https://letsencrypt.org/getting-started/"
+   ],
+   "durationMs": 1
+  },
+  {
+   "id": "transport.hsts",
+   "category": "transport",
+   "title": "Strict-Transport-Security (HSTS)",
+   "weight": 4,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "HSTS only applies to HTTPS pages.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "durationMs": 1
+  },
+  {
+   "id": "headers.csp",
+   "category": "headers",
+   "title": "Content-Security-Policy",
+   "weight": 8,
+   "long": false,
+   "status": "fail",
+   "severity": "high",
+   "summary": "No Content-Security-Policy. If any script injection gets through, nothing stops it from running.",
+   "evidence": [],
+   "actions": [
+    "Start in report-only mode: Content-Security-Policy-Report-Only: script-src 'nonce-<random per response>' 'strict-dynamic'; object-src 'none'; base-uri 'none'",
+    "Add the same nonce to every <script> tag your server renders.",
+    "Watch the reports, fix what breaks, then rename the header to Content-Security-Policy.",
+    "Add frame-ancestors 'none' and form-action 'self' to the enforced policy."
+   ],
+   "refs": [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy",
+    "https://web.dev/articles/strict-csp",
+    "https://csp-evaluator.withgoogle.com/"
+   ],
+   "durationMs": 1
+  },
+  {
+   "id": "headers.framing",
+   "category": "headers",
+   "title": "Clickjacking protection",
+   "weight": 4,
+   "long": false,
+   "status": "fail",
+   "severity": "medium",
+   "summary": "Any site can load this page in an invisible frame and trick visitors into clicking on it (clickjacking).",
+   "evidence": [],
+   "actions": [
+    "Send Content-Security-Policy: frame-ancestors 'none' (or 'self' if you frame your own pages).",
+    "Also send X-Frame-Options: DENY for older browsers."
+   ],
+   "refs": [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options"
+   ],
+   "durationMs": 1
+  },
+  {
+   "id": "headers.nosniff",
+   "category": "headers",
+   "title": "X-Content-Type-Options",
+   "weight": 2,
+   "long": false,
+   "status": "warn",
+   "severity": "low",
+   "summary": "X-Content-Type-Options is missing. Browsers may guess a file's type and run an upload as script.",
+   "evidence": [],
+   "actions": [
+    "Send X-Content-Type-Options: nosniff on every response.",
+    "Check that every file is served with the correct Content-Type."
+   ],
+   "refs": [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options"
+   ],
+   "durationMs": 0
+  },
+  {
+   "id": "headers.referrer",
+   "category": "headers",
+   "title": "Referrer-Policy",
+   "weight": 2,
+   "long": false,
+   "status": "warn",
+   "severity": "low",
+   "summary": "No Referrer-Policy. Current browsers default to a safe value, older ones send the full URL to other sites.",
+   "evidence": [],
+   "actions": [
+    "Send Referrer-Policy: strict-origin-when-cross-origin (or no-referrer)."
+   ],
+   "refs": [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy"
+   ],
+   "durationMs": 0
+  },
+  {
+   "id": "headers.permissions",
+   "category": "headers",
+   "title": "Permissions-Policy",
+   "weight": 1,
+   "long": false,
+   "status": "warn",
+   "severity": "low",
+   "summary": "No Permissions-Policy. Embedded third-party content can ask for the camera, microphone, location and payment features.",
+   "evidence": [],
+   "actions": [
+    "Send a policy that switches off what you do not use, for example: Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+   ],
+   "refs": [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy"
+   ],
+   "durationMs": 0
+  },
+  {
+   "id": "headers.isolation",
+   "category": "headers",
+   "title": "Cross-origin isolation",
+   "weight": 1,
+   "long": false,
+   "status": "warn",
+   "severity": "low",
+   "summary": "No Cross-Origin-Opener-Policy. Pages that open this one keep a handle to its window.",
+   "evidence": [
+    "Cross-Origin-Opener-Policy: (not set)",
+    "Cross-Origin-Resource-Policy: (not set)",
+    "Cross-Origin-Embedder-Policy: (not set)"
+   ],
+   "actions": [
+    "Send Cross-Origin-Opener-Policy: same-origin (use same-origin-allow-popups if you rely on OAuth or payment pop-ups).",
+    "Send Cross-Origin-Resource-Policy: same-origin on private resources."
+   ],
+   "refs": [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy"
+   ],
+   "durationMs": 0
+  },
+  {
+   "id": "headers.cors",
+   "category": "headers",
+   "title": "Cross-origin access (CORS)",
+   "weight": 4,
+   "long": false,
+   "status": "pass",
+   "severity": "info",
+   "summary": "The page does not open itself to other origins with CORS.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "durationMs": 0
+  },
+  {
+   "id": "exposure.versions",
+   "category": "exposure",
+   "title": "Software versions in headers",
+   "weight": 1,
+   "long": false,
+   "status": "pass",
+   "severity": "info",
+   "summary": "Response headers do not reveal software versions.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "durationMs": 1
+  },
+  {
+   "id": "transport.certificates",
+   "category": "transport",
+   "title": "Certificates (Certificate Transparency)",
+   "weight": 3,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "headers.observatory",
+   "category": "headers",
+   "title": "Mozilla HTTP Observatory",
+   "weight": 8,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Third-party lookups are switched off.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "external",
+   "durationMs": 0
+  },
+  {
+   "id": "scripts.inventory",
+   "category": "scripts",
+   "title": "Script inventory",
+   "weight": 0,
+   "long": false,
+   "status": "info",
+   "severity": "info",
+   "summary": "5 scripts on the page: 1 first-party, 2 third-party from 2 companies, 2 inline.",
+   "evidence": [
+    "jquery.com",
+    "example.net",
+    "1 script injected by extensions in this browser were left out. Scan in a private window or a clean profile so extensions do not touch the page."
+   ],
+   "actions": [
+    "Keep this list as your script inventory, with a written reason for each entry. PCI DSS 6.4.3 requires this for payment pages.",
+    "Remove tags nobody can justify. Each third-party script can read everything on the page.",
+    "Run the scan again after releases and marketing changes and compare with the previous report."
+   ],
+   "refs": [
+    "https://www.pcisecuritystandards.org/document_library/"
+   ],
+   "data": {
+    "scripts": [
+     {
+      "source": "https://code.jquery.com/jquery-1.12.4.min.js",
+      "host": "code.jquery.com",
+      "party": "third",
+      "integrity": false,
+      "dynamic": false,
+      "size": 97163,
+      "sha256": ""
+     },
+     {
+      "source": "http://weak-shop.test/app.js",
+      "host": "weak-shop.test",
+      "party": "first",
+      "integrity": false,
+      "dynamic": false,
+      "size": 262,
+      "sha256": ""
+     },
+     {
+      "source": "(inline #1)",
+      "host": "",
+      "party": "inline",
+      "integrity": false,
+      "dynamic": false,
+      "size": 93,
+      "sha256": ""
+     },
+     {
+      "source": "(inline #2)",
+      "host": "",
+      "party": "inline",
+      "integrity": false,
+      "dynamic": false,
+      "size": 63,
+      "sha256": ""
+     },
+     {
+      "source": "http://cdn.example.net/old.js",
+      "host": "cdn.example.net",
+      "party": "third",
+      "integrity": false,
+      "dynamic": false,
+      "size": 0,
+      "sha256": ""
+     }
+    ],
+    "thirdPartyHosts": [
+     "code.jquery.com",
+     "cdn.example.net"
+    ]
+   },
+   "durationMs": 0
+  },
+  {
+   "id": "scripts.behaviour",
+   "category": "scripts",
+   "title": "Malicious and suspicious scripts",
+   "weight": 8,
+   "long": false,
+   "status": "pass",
+   "severity": "info",
+   "summary": "No known-bad domains or hostile code patterns in 5 scripts.",
+   "evidence": [
+    "1 third-party script could not be read because the host does not allow cross-origin reads. Their hosts were still checked."
+   ],
+   "actions": [],
+   "refs": [],
+   "durationMs": 16
+  },
+  {
+   "id": "scripts.hosts",
+   "category": "scripts",
+   "title": "Third-party hosts",
+   "weight": 5,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "scripts.libraries",
+   "category": "scripts",
+   "title": "Libraries with known vulnerabilities",
+   "weight": 5,
+   "long": false,
+   "status": "warn",
+   "severity": "medium",
+   "summary": "1 JavaScript library has known vulnerabilities.",
+   "evidence": [
+    "jquery 1.12.4: cross-domain ajax responses run as script (CVE-2015-9251, CVE-2020-11022)"
+   ],
+   "actions": [
+    "Upgrade each library listed to its current release and test the pages that use it.",
+    "If a library is end-of-life, plan its replacement. No fixes will come.",
+    "Track front-end dependencies with a tool that alerts on new advisories (npm audit, Dependabot, Renovate)."
+   ],
+   "refs": [
+    "https://retirejs.github.io/retire.js/"
+   ],
+   "data": {
+    "libs": [
+     "jquery 1.12.4"
+    ],
+    "vulnerable": [
+     "jquery 1.12.4"
+    ],
+    "source": "built-in list of 18 well-known advisories"
+   },
+   "durationMs": 2
+  },
+  {
+   "id": "scripts.sri",
+   "category": "scripts",
+   "title": "Subresource Integrity",
+   "weight": 3,
+   "long": false,
+   "status": "warn",
+   "severity": "medium",
+   "summary": "2 third-party files are loaded without an integrity hash. If the host is compromised, the changed file runs on your site.",
+   "evidence": [
+    "https://code.jquery.com/jquery-1.12.4.min.js",
+    "http://cdn.example.net/old.js"
+   ],
+   "actions": [
+    "1 of these is a versioned library file. Add integrity=\"sha384-...\" and crossorigin=\"anonymous\" to each, or host the file yourself.",
+    "Scripts that change by design (tag managers, analytics) cannot be pinned. Limit them with a strict CSP and keep them off login and payment pages.",
+    "Generate the hash with: openssl dgst -sha384 -binary file.js | openssl base64 -A"
+   ],
+   "refs": [
+    "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity"
+   ],
+   "score": 0,
+   "durationMs": 0
+  },
+  {
+   "id": "scripts.sinks",
+   "category": "scripts",
+   "title": "Risky code patterns",
+   "weight": 2,
+   "long": false,
+   "status": "warn",
+   "severity": "medium",
+   "summary": "2 places in first-party code where data an attacker controls may reach a dangerous function. These are leads for code review, not confirmed bugs.",
+   "evidence": [
+    "Handles postMessage events without checking where they come from: http://weak-shop.test/app.js",
+    "Writes part of the URL into the page as HTML (possible DOM XSS): inline script #1"
+   ],
+   "actions": [
+    "Use textContent instead of innerHTML when inserting text. Where HTML is needed, pass it through DOMPurify.",
+    "In message event handlers, compare event.origin with the origins you expect before using event.data.",
+    "Check redirect targets against an allow-list of paths or hosts.",
+    "Add require-trusted-types-for 'script' to your CSP so the browser refuses unsafe writes."
+   ],
+   "refs": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html"
+   ],
+   "score": 0.6,
+   "durationMs": 1
+  },
+  {
+   "id": "scripts.drift",
+   "category": "scripts",
+   "title": "Changes since the last scan",
+   "weight": 2,
+   "long": false,
+   "status": "info",
+   "severity": "info",
+   "summary": "First scan of this page in this browser. The script list and header values were saved here, on your device, to compare against next time.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "data": {
+    "baseline": {
+     "when": "2026-12-01T03:35:41.148Z",
+     "scripts": {
+      "https://code.jquery.com/jquery-1.12.4.min.js": "",
+      "http://weak-shop.test/app.js": "",
+      "http://cdn.example.net/old.js": ""
+     },
+     "headers": {
+      "content-security-policy": "",
+      "strict-transport-security": "",
+      "x-frame-options": "",
+      "referrer-policy": "",
+      "permissions-policy": ""
+     }
+    }
+   },
+   "durationMs": 1
+  },
+  {
+   "id": "content.cookies",
+   "category": "content",
+   "title": "Cookies readable by scripts",
+   "weight": 4,
+   "long": false,
+   "status": "warn",
+   "severity": "medium",
+   "summary": "1 cookie problem found among the 1 cookie scripts can read.",
+   "evidence": [
+    "Cookies with the HttpOnly flag are invisible to scripts, which is the point, so they are not listed here.",
+    "Cookie \"PHPSESSID\" looks like a session or login cookie and is readable by JavaScript (no HttpOnly flag)."
+   ],
+   "actions": [
+    "Set session cookies with the HttpOnly flag so that injected script cannot steal them."
+   ],
+   "refs": [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security"
+   ],
+   "durationMs": 1
+  },
+  {
+   "id": "content.storage",
+   "category": "content",
+   "title": "Tokens in web storage",
+   "weight": 3,
+   "long": false,
+   "status": "warn",
+   "severity": "medium",
+   "summary": "1 token or key is kept in web storage, where every script on the page, including third-party tags, can read them.",
+   "evidence": [
+    "localStorage key \"session\": JSON Web Token (value not recorded)"
+   ],
+   "actions": [
+    "Keep session tokens in HttpOnly, Secure, SameSite cookies instead of web storage.",
+    "If a token must live in the browser, keep it in memory, make it short-lived and refresh it through an HttpOnly cookie.",
+    "Rotate any long-lived key found here."
+   ],
+   "refs": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage"
+   ],
+   "durationMs": 0
+  },
+  {
+   "id": "exposure.secrets",
+   "category": "exposure",
+   "title": "Keys and secrets in page source",
+   "weight": 6,
+   "long": false,
+   "status": "fail",
+   "severity": "critical",
+   "summary": "2 secret keys are published in code that every visitor downloads.",
+   "evidence": [
+    "Stripe secret key in page HTML: sk_l... (38 characters)",
+    "JSON Web Token in http://weak-shop.test/app.js: eyJh... (67 characters)",
+    "Stripe secret key in inline script: sk_l... (38 characters)"
+   ],
+   "actions": [
+    "Treat every key that reached a browser as public: revoke and reissue it.",
+    "Move calls that need a secret key to your server and expose only the result.",
+    "For keys that are meant to be public (Google Maps, Firebase), restrict them by HTTP referrer and API in the provider console.",
+    "Add secret scanning to your build so keys cannot be shipped again."
+   ],
+   "refs": [],
+   "durationMs": 0
+  },
+  {
+   "id": "content.mixed",
+   "category": "content",
+   "title": "Mixed content",
+   "weight": 3,
+   "long": false,
+   "status": "info",
+   "severity": "info",
+   "summary": "The page is not on HTTPS, so mixed content does not apply.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "durationMs": 1
+  },
+  {
+   "id": "content.forms",
+   "category": "content",
+   "title": "Forms",
+   "weight": 4,
+   "long": false,
+   "status": "fail",
+   "severity": "critical",
+   "summary": "A login form submits to http://shop.example/login over plain HTTP.",
+   "evidence": [
+    "A login form submits to http://shop.example/login over plain HTTP.",
+    "A login form posts to another site: shop.example."
+   ],
+   "actions": [
+    "Post every form to an https:// address.",
+    "Confirm shop.example is your own login or payment provider. An unexpected host here is how formjacking works."
+   ],
+   "refs": [],
+   "data": {
+    "forms": 1,
+    "sensitive": 1
+   },
+   "durationMs": 0
+  },
+  {
+   "id": "content.frames",
+   "category": "content",
+   "title": "Frames",
+   "weight": 2,
+   "long": false,
+   "status": "warn",
+   "severity": "high",
+   "summary": "1 third-party frame is positioned off screen or hidden with the referrer suppressed. This is the pattern used for silent affiliate fraud and click fraud.",
+   "evidence": [
+    "https://aff.example.net/click (referrerpolicy=no-referrer)"
+   ],
+   "actions": [
+    "Find which script adds each frame (search your tag manager first) and remove it if you did not put it there.",
+    "Add a frame-src directive to your CSP listing only the frames you expect."
+   ],
+   "refs": [],
+   "durationMs": 0
+  },
+  {
+   "id": "content.inline",
+   "category": "content",
+   "title": "Inline script",
+   "weight": 0,
+   "long": false,
+   "status": "info",
+   "severity": "info",
+   "summary": "2 inline scripts without a nonce, 1 inline event handler and 0 javascript: links. These must be moved or given a nonce before a strict CSP can be enforced.",
+   "evidence": [],
+   "actions": [
+    "Move inline event handlers (onclick=...) into addEventListener calls in a script file.",
+    "Give each remaining inline <script> a nonce that matches your CSP."
+   ],
+   "refs": [],
+   "durationMs": 0
+  },
+  {
+   "id": "content.surface",
+   "category": "content",
+   "title": "Interactive surface",
+   "weight": 0,
+   "long": false,
+   "status": "info",
+   "severity": "info",
+   "summary": "Attack surface of this page: 1 form, 2 inputs, 3 links and buttons, and 1 clickable element that scanners which only follow links and buttons would miss.",
+   "evidence": [
+    "<div class=\"card\">"
+   ],
+   "actions": [
+    "When you commission a penetration test or run a crawler, check that it drives the page like a user would. Elements made clickable only by script are where traditional crawlers lose coverage."
+   ],
+   "refs": [
+    "https://arxiv.org/abs/2609.02532"
+   ],
+   "data": {
+    "forms": 1,
+    "inputs": 2,
+    "semantic": 3,
+    "nonSemantic": 1,
+    "examples": [
+     "<div class=\"card\">"
+    ]
+   },
+   "durationMs": 0
+  },
+  {
+   "id": "exposure.files",
+   "category": "exposure",
+   "title": "Sensitive files and debug endpoints",
+   "weight": 8,
+   "long": true,
+   "status": "fail",
+   "severity": "critical",
+   "summary": "2 sensitive files or endpoints are publicly reachable.",
+   "evidence": [
+    "/.git/HEAD: Git repository (full source code and history can be downloaded)",
+    "/.env: Environment file (usually database passwords and API keys)"
+   ],
+   "actions": [
+    "Remove these files from the web root or block them in the web server configuration. Deny every path that starts with a dot except /.well-known/.",
+    "Assume every password and key in the exposed files is known to attackers. Change them all today.",
+    "Check the access logs to see who fetched these paths and when.",
+    "Deploy from a build folder that contains only public files, so repository and backup files cannot reach the server."
+   ],
+   "refs": [
+    "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information"
+   ],
+   "data": {
+    "paths": [
+     "/.git/HEAD",
+     "/.env"
+    ]
+   },
+   "durationMs": 1639
+  },
+  {
+   "id": "exposure.listing",
+   "category": "exposure",
+   "title": "Directory listing",
+   "weight": 2,
+   "long": false,
+   "status": "pass",
+   "severity": "info",
+   "summary": "Asset folders do not list their contents.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "durationMs": 1
+  },
+  {
+   "id": "exposure.sourcemaps",
+   "category": "exposure",
+   "title": "Source maps",
+   "weight": 1,
+   "long": false,
+   "status": "warn",
+   "severity": "low",
+   "summary": "1 source map is public. Anyone can read your original, commented source code.",
+   "evidence": [
+    "http://weak-shop.test/app.js.map"
+   ],
+   "actions": [
+    "Stop deploying .map files, or upload them only to your error tracker.",
+    "This is low risk on its own, but search the original source for secrets and internal URLs."
+   ],
+   "refs": [],
+   "durationMs": 128
+  },
+  {
+   "id": "exposure.securitytxt",
+   "category": "exposure",
+   "title": "security.txt",
+   "weight": 1,
+   "long": false,
+   "status": "warn",
+   "severity": "low",
+   "summary": "No security.txt. Someone who finds a vulnerability has no stated way to tell you.",
+   "evidence": [],
+   "actions": [
+    "Create /.well-known/security.txt with at least: Contact: mailto:security@weak-shop.test and Expires: <a date within a year>.",
+    "Make sure the mailbox is read.",
+    "Generate the file at securitytxt.org."
+   ],
+   "refs": [
+    "https://securitytxt.org/"
+   ],
+   "durationMs": 11
+  },
+  {
+   "id": "email.spf",
+   "category": "email",
+   "title": "SPF",
+   "weight": 4,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "email.dmarc",
+   "category": "email",
+   "title": "DMARC",
+   "weight": 5,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "email.dkim",
+   "category": "email",
+   "title": "DKIM",
+   "weight": 0,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 1
+  },
+  {
+   "id": "email.mtasts",
+   "category": "email",
+   "title": "MTA-STS and TLS reporting",
+   "weight": 1,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "dns.dnssec",
+   "category": "dns",
+   "title": "DNSSEC",
+   "weight": 2,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "dns.caa",
+   "category": "dns",
+   "title": "Certificate authority restriction (CAA)",
+   "weight": 2,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "dns.ns",
+   "category": "dns",
+   "title": "Name servers",
+   "weight": 1,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "dns.takeover",
+   "category": "dns",
+   "title": "Dangling DNS aliases (subdomain takeover)",
+   "weight": 5,
+   "long": true,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "dns.addresses",
+   "category": "dns",
+   "title": "Addresses",
+   "weight": 0,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "content.consent",
+   "category": "content",
+   "title": "Trackers before consent",
+   "weight": 2,
+   "long": false,
+   "status": "pass",
+   "severity": "info",
+   "summary": "No advertising or analytics trackers were loaded on this page.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "durationMs": 1
+  },
+  {
+   "id": "exposure.cms",
+   "category": "exposure",
+   "title": "WordPress, Drupal and Shopify",
+   "weight": 3,
+   "long": false,
+   "status": "info",
+   "severity": "info",
+   "summary": "No WordPress, Drupal or Shopify site was recognised, so there is nothing platform-specific to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "durationMs": 0
+  },
+  {
+   "id": "dns.registration",
+   "category": "dns",
+   "title": "Domain registration",
+   "weight": 2,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "runtime.serviceworkers",
+   "category": "runtime",
+   "title": "Service workers",
+   "weight": 0,
+   "long": false,
+   "status": "info",
+   "severity": "info",
+   "summary": "No service worker is registered for this site in this browser.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "durationMs": 0
+  },
+  {
+   "id": "email.bimi",
+   "category": "email",
+   "title": "BIMI and DANE",
+   "weight": 0,
+   "long": false,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "dns",
+   "durationMs": 0
+  },
+  {
+   "id": "headers.crawl",
+   "category": "headers",
+   "title": "Header consistency across pages",
+   "weight": 4,
+   "long": true,
+   "status": "warn",
+   "severity": "medium",
+   "summary": "2 of 2 crawled pages have no Content-Security-Policy: /about.html, /index.html",
+   "evidence": [
+    "2 of 2 crawled pages have no Content-Security-Policy: /about.html, /index.html",
+    "2 of 2 crawled pages can be framed by any site: /about.html, /index.html"
+   ],
+   "actions": [
+    "Set security headers once, at the web server, CDN or framework middleware, so every response gets them. Error pages and legacy sections are the usual gaps.",
+    "Send frame-ancestors 'none' (or X-Frame-Options: DENY) on every response."
+   ],
+   "refs": [],
+   "score": 0,
+   "data": {
+    "pages": 2,
+    "queued": 0
+   },
+   "durationMs": 420
+  },
+  {
+   "id": "content.crawl",
+   "category": "content",
+   "title": "Forms, scripts and secrets across pages",
+   "weight": 4,
+   "long": true,
+   "status": "fail",
+   "severity": "critical",
+   "summary": "/index.html: a form posts over plain HTTP to http://shop.example/login",
+   "evidence": [
+    "/index.html: a form posts over plain HTTP to http://shop.example/login",
+    "/index.html: Stripe secret key in the page source (sk_l... (38 characters))",
+    "/index.html: a login or payment form posts to shop.example"
+   ],
+   "actions": [
+    "Post every form to an https:// address.",
+    "Revoke and reissue every key found in page source, then move the calls that need it to the server.",
+    "Confirm each cross-site form target is your own login or payment provider."
+   ],
+   "refs": [],
+   "data": {
+    "pages": [
+     "http://weak-shop.test/about.html",
+     "http://weak-shop.test/index.html"
+    ],
+    "newHosts": []
+   },
+   "durationMs": 415
+  },
+  {
+   "id": "runtime.monitor",
+   "category": "runtime",
+   "title": "Runtime monitor",
+   "weight": 5,
+   "long": true,
+   "status": "skip",
+   "severity": "info",
+   "summary": "Runtime monitoring is switched off in this scan profile.",
+   "evidence": [],
+   "actions": [],
+   "refs": [],
+   "skippedFor": "runtime",
+   "durationMs": 0
+  }
+ ],
+ "score": {
+  "score": 31,
+  "grade": "F",
+  "rawScore": 31,
+  "capped": false,
+  "capReason": "",
+  "coverage": 61,
+  "partial": false,
+  "counted": 25,
+  "total": 48,
+  "counts": {
+   "critical": 5,
+   "high": 2,
+   "medium": 7,
+   "low": 6,
+   "info": 0
+  },
+  "categories": [
+   {
+    "id": "transport",
+    "title": "HTTPS and certificates",
+    "weight": 15,
+    "score": 0,
+    "counted": 1,
+    "skipped": 2,
+    "total": 3,
+    "failed": 1,
+    "warned": 0,
+    "passed": 0
+   },
+   {
+    "id": "headers",
+    "title": "Security headers",
+    "weight": 20,
+    "score": 27,
+    "counted": 8,
+    "skipped": 1,
+    "total": 9,
+    "failed": 2,
+    "warned": 5,
+    "passed": 1
+   },
+   {
+    "id": "scripts",
+    "title": "Scripts and supply chain",
+    "weight": 20,
+    "score": 65,
+    "counted": 4,
+    "skipped": 1,
+    "total": 7,
+    "failed": 0,
+    "warned": 3,
+    "passed": 1
+   },
+   {
+    "id": "content",
+    "title": "Page content, cookies and storage",
+    "weight": 10,
+    "score": 34,
+    "counted": 6,
+    "skipped": 0,
+    "total": 9,
+    "failed": 2,
+    "warned": 3,
+    "passed": 1
+   },
+   {
+    "id": "exposure",
+    "title": "Exposed files and disclosure",
+    "weight": 15,
+    "score": 21,
+    "counted": 6,
+    "skipped": 0,
+    "total": 7,
+    "failed": 2,
+    "warned": 2,
+    "passed": 2
+   },
+   {
+    "id": "email",
+    "title": "Email authentication",
+    "weight": 10,
+    "score": null,
+    "counted": 0,
+    "skipped": 3,
+    "total": 5,
+    "failed": 0,
+    "warned": 0,
+    "passed": 0
+   },
+   {
+    "id": "dns",
+    "title": "DNS",
+    "weight": 5,
+    "score": null,
+    "counted": 0,
+    "skipped": 5,
+    "total": 6,
+    "failed": 0,
+    "warned": 0,
+    "passed": 0
+   },
+   {
+    "id": "runtime",
+    "title": "Runtime behaviour",
+    "weight": 5,
+    "score": null,
+    "counted": 0,
+    "skipped": 1,
+    "total": 2,
+    "failed": 0,
+    "warned": 0,
+    "passed": 0
+   }
+  ]
+ },
+ "priorities": [
+  "exposure.files",
+  "transport.https",
+  "exposure.secrets",
+  "content.forms",
+  "content.crawl",
+  "headers.csp",
+  "content.frames",
+  "headers.framing",
+  "scripts.libraries",
+  "content.cookies",
+  "headers.crawl",
+  "scripts.sri",
+  "content.storage",
+  "scripts.sinks",
+  "headers.nosniff",
+  "headers.referrer",
+  "headers.permissions",
+  "headers.isolation",
+  "exposure.sourcemaps",
+  "exposure.securitytxt"
+ ]
+}

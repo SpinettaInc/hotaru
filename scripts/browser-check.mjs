@@ -144,6 +144,24 @@ try {
     fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(inside, null, 2));
     expect(Buffer.from(b64, 'base64').subarray(0, 5).toString() === '%PDF-', 'PDF built in the browser (' + Math.round(b64.length * 0.75 / 1024) + ' KB)');
 
+    // 4. Share link, comparison and the other exports, in the real browser.
+    const extras = await sitePage.evaluate(`(async () => {
+        const report = ${JSON.stringify(inside)};
+        const link = await Hotaru.shareLink(report, 'https://hotaru.example/');
+        const back = await Hotaru.reportFromLink(link.slice(link.indexOf('#')));
+        const diff = Hotaru.compareReports(report, back);
+        const root = document.querySelector('[data-hotaru]').shadowRoot;
+        return { length: link.length, sameScore: back.score.score === report.score.score, shared: back.shared === true, results: back.results.length, stillOpen: diff.stillOpen.length, introduced: diff.introduced.length,
+            sarif: Hotaru.buildSarif(report).runs[0].results.length, csv: Hotaru.buildCsv(report).split('\\r\\n').length, prompt: Hotaru.buildPrompt(report).length,
+            buttons: Array.from(root.querySelectorAll('.ht-buttons button, .ht-buttons label')).map((b) => b.textContent) };
+    })()`);
+    console.log('\nShare link: ' + extras.length + ' characters. Buttons: ' + extras.buttons.join(' | '));
+    expect(extras.sameScore && extras.shared && extras.results === inside.results.length && extras.length < 24000, 'a share link carries the whole report and decodes to the same score');
+    expect(extras.introduced === 0 && extras.stillOpen > 5, 'comparing a report with itself shows nothing new');
+    expect(extras.sarif > 5 && extras.csv > 40 && extras.prompt > 500, 'SARIF, CSV and the fix prompt are produced');
+    expect(extras.buttons.length >= 7 && !extras.buttons.includes('Print'), 'the panel shows the export, share and compare buttons, without Print');
+    for (const id of ['runtime.serviceworkers', 'exposure.cms', 'content.consent']) { expect(inside.results.find((r) => r.id === id).status !== 'error', 'new check runs: ' + id + ' (' + inside.results.find((r) => r.id === id).status + ')'); }
+
     const appProblems = problems.filter((p) => !/net::ERR|Failed to load resource|Mixed Content|blocked by CORS policy|late\.example|hanstrackr|example\.net|aff\.example/.test(p));
     expect(appProblems.length === 0, 'no script errors or CSP violations' + (appProblems.length ? ':\n     ' + appProblems.join('\n     ') : ''));
 } catch (e) {

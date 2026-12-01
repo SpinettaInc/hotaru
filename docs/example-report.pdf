@@ -4,7 +4,7 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Count 10 /Kids [8 0 R 10 0 R 12 0 R 14 0 R 16 0 R 18 0 R 20 0 R 22 0 R 24 0 R 26 0 R] >>
+<< /Type /Pages /Count 11 /Kids [8 0 R 10 0 R 12 0 R 14 0 R 16 0 R 18 0 R 20 0 R 22 0 R 24 0 R 26 0 R 28 0 R] >>
 endobj
 3 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
@@ -16,10 +16,10 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 6 0 obj
-<< /Title (Hotaru security report: weak-shop.test) /Author (Hotaru) /Subject (Website security scan of http://weak-shop.test:39317/) /Producer (Hotaru) /CreationDate (D:20261201032131Z) >>
+<< /Title (Hotaru security report: weak-shop.test) /Author (Hotaru) /Subject (Website security scan of http://weak-shop.test:35397/) /Producer (Hotaru) /CreationDate (D:20261201033547Z) >>
 endobj
 7 0 obj
-<< /Length 10404 >>
+<< /Length 10405 >>
 stream
 0.04 0.06 0.12 rg 62.24 793.89 m 75.76 793.89 l 79.21 793.89 82 791.1 82 787.65 c 82 774.13 l 82 770.68 79.21 767.89 75.76 767.89 c 62.24 767.89 l 58.79 767.89 56 770.68 56 774.13 c 56 787.65 l 56 791.1 58.79 793.89 62.24 793.89 c h f
 0.29 0.33 0.13 RG 0.8 w 1 J 69 790.25 m 74.17 790.25 78.36 786.06 78.36 780.89 c 78.36 775.72 74.17 771.53 69 771.53 c 63.83 771.53 59.64 775.72 59.64 780.89 c 59.64 786.06 63.83 790.25 69 790.25 c S 0 J
@@ -29,11 +29,11 @@ BT 0.08 0.09 0.15 rg 1 0 0 1 92 775.89 Tm /F2 15 Tf (Hotaru) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 438.93 783.89 Tm /F2 7 Tf (WEBSITE SECURITY REPORT) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 493.25 770.89 Tm /F1 9 Tf (2026-12-01) Tj ET
 BT 0.08 0.09 0.15 rg 1 0 0 1 56 699.89 Tm /F2 30 Tf (weak-shop.test) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 679.89 Tm /F1 10 Tf (Standard scan, run on the site itself. 24 checks counted, 63% of the full list.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 679.89 Tm /F1 10 Tf (Standard scan, run on the site itself. 25 checks counted, 61% of the full list.) Tj ET
 0.89 0.91 0.94 RG 0.75 w 56 657.89 m 539.28 657.89 l S
 0.89 0.91 0.94 RG 9 w 1 J 114 631.89 m 142.72 631.89 166 608.61 166 579.89 c 166 551.17 142.72 527.89 114 527.89 c 85.28 527.89 62 551.17 62 579.89 c 62 608.61 85.28 631.89 114 631.89 c S 0 J
-0.85 0.18 0.13 RG 9 w 1 J 114 631.89 m 130.65 631.89 146.28 623.92 156.07 610.45 c 165.85 596.99 168.6 579.65 163.45 563.82 c S 0 J
-BT 0.08 0.09 0.15 rg 1 0 0 1 92.87 570.89 Tm /F2 38 Tf (30) Tj ET
+0.85 0.18 0.13 RG 9 w 1 J 114 631.89 m 131.22 631.89 147.33 623.36 157.01 609.12 c 166.69 594.87 168.69 576.76 162.35 560.75 c S 0 J
+BT 0.08 0.09 0.15 rg 1 0 0 1 92.87 570.89 Tm /F2 38 Tf (31) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 96.21 555.89 Tm /F1 8 Tf (out of 100) Tj ET
 BT 0.85 0.18 0.13 rg 1 0 0 1 206 593.89 Tm /F2 30 Tf (Grade F) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 206 571.89 Tm /F1 11.5 Tf (5 critical findings to deal with now.) Tj ET
@@ -62,8 +62,8 @@ BT 0.08 0.09 0.15 rg 1 0 0 1 427.28 430.89 Tm /F2 10 Tf (65) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 483 430.89 Tm /F1 7.5 Tf (3 warn, 1 not run) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 56 411.89 Tm /F1 10 Tf (Page content, cookies and storage) Tj ET
 0.96 0.97 0.98 rg 258.5 417.89 m 412.78 417.89 l 414.16 417.89 415.28 416.77 415.28 415.39 c 415.28 415.39 l 415.28 414.01 414.16 412.89 412.78 412.89 c 258.5 412.89 l 257.12 412.89 256 414.01 256 415.39 c 256 415.39 l 256 416.77 257.12 417.89 258.5 417.89 c h f
-0.85 0.18 0.13 rg 258.5 417.89 m 294.91 417.89 l 296.29 417.89 297.41 416.77 297.41 415.39 c 297.41 415.39 l 297.41 414.01 296.29 412.89 294.91 412.89 c 258.5 412.89 l 257.12 412.89 256 414.01 256 415.39 c 256 415.39 l 256 416.77 257.12 417.89 258.5 417.89 c h f
-BT 0.08 0.09 0.15 rg 1 0 0 1 427.28 411.89 Tm /F2 10 Tf (26) Tj ET
+0.85 0.18 0.13 rg 258.5 417.89 m 307.66 417.89 l 309.04 417.89 310.16 416.77 310.16 415.39 c 310.16 415.39 l 310.16 414.01 309.04 412.89 307.66 412.89 c 258.5 412.89 l 257.12 412.89 256 414.01 256 415.39 c 256 415.39 l 256 416.77 257.12 417.89 258.5 417.89 c h f
+BT 0.08 0.09 0.15 rg 1 0 0 1 427.28 411.89 Tm /F2 10 Tf (34) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 496.76 411.89 Tm /F1 7.5 Tf (2 fail, 3 warn) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 56 392.89 Tm /F1 10 Tf (Exposed files and disclosure) Tj ET
 0.96 0.97 0.98 rg 258.5 398.89 m 412.78 398.89 l 414.16 398.89 415.28 397.77 415.28 396.39 c 415.28 396.39 l 415.28 395.01 414.16 393.89 412.78 393.89 c 258.5 393.89 l 257.12 393.89 256 395.01 256 396.39 c 256 396.39 l 256 397.77 257.12 398.89 258.5 398.89 c h f
@@ -107,7 +107,7 @@ BT 0.08 0.09 0.15 rg 1 0 0 1 78 111.39 Tm /F2 10.5 Tf (Forms, scripts and secret
 BT 0.63 0.07 0.12 rg 1 0 0 1 506.62 111.89 Tm /F2 7 Tf (CRITICAL) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 78 97.89 Tm /F1 9 Tf (Post every form to an https:// address.) Tj ET
 BT 0.64 0.67 0.74 rg 1 0 0 1 56 36 Tm /F1 7.5 Tf (Hotaru 0.1.0   weak-shop.test   2026-12-01) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 1 of 10) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 1 of 11) Tj ET
 BT 0.64 0.67 0.74 rg 1 0 0 1 192.59 36 Tm /F1 7.5 Tf (Automated findings. Have a person confirm them before acting.) Tj ET
 endstream
 endobj
@@ -170,7 +170,7 @@ BT 0.18 0.21 0.28 rg 1 0 0 1 72 162.43 Tm /F1 9.5 Tf (Also send X-Frame-Options:
 BT 0.18 0.37 0.82 rg 1 0 0 1 56 144.38 Tm /F1 8 Tf (https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options) Tj ET
 0.89 0.91 0.94 RG 0.5 w 56 127.34 m 539.28 127.34 l S
 BT 0.64 0.67 0.74 rg 1 0 0 1 56 36 Tm /F1 7.5 Tf (Hotaru 0.1.0   weak-shop.test   2026-12-01) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 2 of 10) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 2 of 11) Tj ET
 endstream
 endobj
 10 0 obj
@@ -231,7 +231,7 @@ BT 0.78 0.47 0 rg 1 0 0 1 68 146.32 Tm /F2 7 Tf (WARNING  /  MEDIUM) Tj ET
 BT 0.08 0.09 0.15 rg 1 0 0 1 56 128.92 Tm /F2 11.5 Tf (Header consistency across pages) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 56 113.13 Tm /F1 9.5 Tf (2 of 2 crawled pages have no Content-Security-Policy: /about.html, /index.html) Tj ET
 BT 0.64 0.67 0.74 rg 1 0 0 1 56 36 Tm /F1 7.5 Tf (Hotaru 0.1.0   weak-shop.test   2026-12-01) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 3 of 10) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 3 of 11) Tj ET
 endstream
 endobj
 12 0 obj
@@ -295,7 +295,7 @@ BT 0.18 0.21 0.28 rg 1 0 0 1 72 89.33 Tm /F1 9.5 Tf (Generate the hash with: ope
 BT 0.18 0.37 0.82 rg 1 0 0 1 56 71.28 Tm /F1 8 Tf (https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity) Tj ET
 0.89 0.91 0.94 RG 0.5 w 56 54.24 m 539.28 54.24 l S
 BT 0.64 0.67 0.74 rg 1 0 0 1 56 36 Tm /F1 7.5 Tf (Hotaru 0.1.0   weak-shop.test   2026-12-01) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 4 of 10) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 4 of 11) Tj ET
 endstream
 endobj
 14 0 obj
@@ -310,7 +310,7 @@ BT 0.08 0.09 0.15 rg 1 0 0 1 56 752.89 Tm /F2 11.5 Tf (Risky code patterns) Tj E
 BT 0.18 0.21 0.28 rg 1 0 0 1 56 737.1 Tm /F1 9.5 Tf (2 places in first-party code where data an attacker controls may reach a dangerous function. These are leads for) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 56 723.33 Tm /F1 9.5 Tf (code review, not confirmed bugs.) Tj ET
 0.96 0.97 0.98 rg 61 710.34 m 534.28 710.34 l 537.04 710.34 539.28 708.1 539.28 705.34 c 539.28 680.34 l 539.28 677.58 537.04 675.34 534.28 675.34 c 61 675.34 l 58.24 675.34 56 677.58 56 680.34 c 56 705.34 l 56 708.1 58.24 710.34 61 710.34 c h f
-BT 0.42 0.45 0.54 rg 1 0 0 1 68 695.34 Tm /F3 7.5 Tf (Handles postMessage events without checking where they come from: http://weak-shop.test:39317/app.js) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 68 695.34 Tm /F3 7.5 Tf (Handles postMessage events without checking where they come from: http://weak-shop.test:35397/app.js) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 68 684.84 Tm /F3 7.5 Tf (Writes part of the URL into the page as HTML \(possible DOM XSS\): inline script #1) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 56 659.34 Tm /F2 7 Tf (WHAT TO DO) Tj ET
 BT 0.64 0.67 0.74 rg 1 0 0 1 58 644.55 Tm /F2 8.5 Tf (1) Tj ET
@@ -358,7 +358,7 @@ BT 0.18 0.21 0.28 rg 1 0 0 1 56 131.33 Tm /F1 9.5 Tf (First scan of this page in
 BT 0.18 0.21 0.28 rg 1 0 0 1 56 117.55 Tm /F1 9.5 Tf (compare against next time.) Tj ET
 0.89 0.91 0.94 RG 0.5 w 56 92.57 m 539.28 92.57 l S
 BT 0.64 0.67 0.74 rg 1 0 0 1 56 36 Tm /F1 7.5 Tf (Hotaru 0.1.0   weak-shop.test   2026-12-01) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 5 of 10) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 5 of 11) Tj ET
 endstream
 endobj
 16 0 obj
@@ -370,7 +370,7 @@ stream
 BT 0.64 0.67 0.74 rg 1 0 0 1 56 771.89 Tm /F2 7 Tf (NOT CHECKED IN THIS SCAN) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 56 756.92 Tm /F1 8.5 Tf (Third-party hosts. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
 BT 0.08 0.09 0.15 rg 1 0 0 1 56 714.57 Tm /F2 17 Tf (Page content, cookies and storage) Tj ET
-BT 0.85 0.18 0.13 rg 1 0 0 1 495.91 714.57 Tm /F2 12 Tf (26 / 100) Tj ET
+BT 0.85 0.18 0.13 rg 1 0 0 1 495.91 714.57 Tm /F2 12 Tf (34 / 100) Tj ET
 0.89 0.91 0.94 RG 0.75 w 56 702.57 m 539.28 702.57 l S
 0.63 0.07 0.12 rg 59 684.57 m 60.66 684.57 62 683.22 62 681.57 c 62 679.91 60.66 678.57 59 678.57 c 57.34 678.57 56 679.91 56 681.57 c 56 683.22 57.34 684.57 59 684.57 c f
 BT 0.63 0.07 0.12 rg 1 0 0 1 68 678.97 Tm /F2 7 Tf (FAIL  /  CRITICAL) Tj ET
@@ -417,14 +417,14 @@ BT 0.18 0.21 0.28 rg 1 0 0 1 72 158.8 Tm /F1 9.5 Tf (Set session cookies with th
 BT 0.18 0.37 0.82 rg 1 0 0 1 56 140.76 Tm /F1 8 Tf (https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security) Tj ET
 0.89 0.91 0.94 RG 0.5 w 56 123.72 m 539.28 123.72 l S
 BT 0.64 0.67 0.74 rg 1 0 0 1 56 36 Tm /F1 7.5 Tf (Hotaru 0.1.0   weak-shop.test   2026-12-01) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 6 of 10) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 6 of 11) Tj ET
 endstream
 endobj
 18 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 17 0 R /Annots [<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [56 135.72 304.97 147.32] /A << /S /URI /URI (https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security) >> >>] >>
 endobj
 19 0 obj
-<< /Length 6023 >>
+<< /Length 5609 >>
 stream
 0.78 0.47 0 rg 59 775.89 m 60.66 775.89 62 774.55 62 772.89 c 62 771.23 60.66 769.89 59 769.89 c 57.34 769.89 56 771.23 56 772.89 c 56 774.55 57.34 775.89 59 775.89 c f
 BT 0.78 0.47 0 rg 1 0 0 1 68 770.29 Tm /F2 7 Tf (WARNING  /  MEDIUM) Tj ET
@@ -455,261 +455,290 @@ BT 0.18 0.21 0.28 rg 1 0 0 1 72 450.58 Tm /F1 9.5 Tf (Find which script adds eac
 BT 0.64 0.67 0.74 rg 1 0 0 1 58 434.3 Tm /F2 8.5 Tf (2) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 72 434.3 Tm /F1 9.5 Tf (Add a frame-src directive to your CSP listing only the frames you expect.) Tj ET
 0.89 0.91 0.94 RG 0.5 w 56 410.82 m 539.28 410.82 l S
-0.23 0.44 0.83 rg 59 394.82 m 60.66 394.82 62 393.47 62 391.82 c 62 390.16 60.66 388.82 59 388.82 c 57.34 388.82 56 390.16 56 391.82 c 56 393.47 57.34 394.82 59 394.82 c f
-BT 0.23 0.44 0.83 rg 1 0 0 1 68 389.22 Tm /F2 7 Tf (INFO) Tj ET
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 371.82 Tm /F2 11.5 Tf (Mixed content) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 356.03 Tm /F1 9.5 Tf (The page is not on HTTPS, so mixed content does not apply.) Tj ET
+0.1 0.56 0.3 rg 59 394.82 m 60.66 394.82 62 393.47 62 391.82 c 62 390.16 60.66 388.82 59 388.82 c 57.34 388.82 56 390.16 56 391.82 c 56 393.47 57.34 394.82 59 394.82 c f
+BT 0.1 0.56 0.3 rg 1 0 0 1 68 389.22 Tm /F2 7 Tf (PASS) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 371.82 Tm /F2 11.5 Tf (Trackers before consent) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 356.03 Tm /F1 9.5 Tf (No advertising or analytics trackers were loaded on this page.) Tj ET
 0.89 0.91 0.94 RG 0.5 w 56 331.04 m 539.28 331.04 l S
 0.23 0.44 0.83 rg 59 315.04 m 60.66 315.04 62 313.7 62 312.04 c 62 310.38 60.66 309.04 59 309.04 c 57.34 309.04 56 310.38 56 312.04 c 56 313.7 57.34 315.04 59 315.04 c f
 BT 0.23 0.44 0.83 rg 1 0 0 1 68 309.44 Tm /F2 7 Tf (INFO) Tj ET
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 292.04 Tm /F2 11.5 Tf (Inline script) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 276.25 Tm /F1 9.5 Tf (2 inline scripts without a nonce, 1 inline event handler and 0 javascript: links. These must be moved or given a) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 262.48 Tm /F1 9.5 Tf (nonce before a strict CSP can be enforced.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 243.49 Tm /F2 7 Tf (WHAT TO DO) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 228.7 Tm /F2 8.5 Tf (1) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 228.7 Tm /F1 9.5 Tf (Move inline event handlers \(onclick=...\) into addEventListener calls in a script file.) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 212.43 Tm /F2 8.5 Tf (2) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 212.43 Tm /F1 9.5 Tf (Give each remaining inline <script> a nonce that matches your CSP.) Tj ET
-0.89 0.91 0.94 RG 0.5 w 56 188.94 m 539.28 188.94 l S
-0.23 0.44 0.83 rg 59 172.94 m 60.66 172.94 62 171.6 62 169.94 c 62 168.28 60.66 166.94 59 166.94 c 57.34 166.94 56 168.28 56 169.94 c 56 171.6 57.34 172.94 59 172.94 c f
-BT 0.23 0.44 0.83 rg 1 0 0 1 68 167.34 Tm /F2 7 Tf (INFO) Tj ET
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 149.94 Tm /F2 11.5 Tf (Interactive surface) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 134.15 Tm /F1 9.5 Tf (Attack surface of this page: 1 form, 2 inputs, 3 links and buttons, and 1 clickable element that scanners which only) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 120.38 Tm /F1 9.5 Tf (follow links and buttons would miss.) Tj ET
-0.96 0.97 0.98 rg 61 107.39 m 534.28 107.39 l 537.04 107.39 539.28 105.15 539.28 102.39 c 539.28 87.89 l 539.28 85.13 537.04 82.89 534.28 82.89 c 61 82.89 l 58.24 82.89 56 85.13 56 87.89 c 56 102.39 l 56 105.15 58.24 107.39 61 107.39 c h f
-BT 0.42 0.45 0.54 rg 1 0 0 1 68 92.39 Tm /F3 7.5 Tf (<div class="card">) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 292.04 Tm /F2 11.5 Tf (Mixed content) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 276.25 Tm /F1 9.5 Tf (The page is not on HTTPS, so mixed content does not apply.) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 251.27 m 539.28 251.27 l S
+0.23 0.44 0.83 rg 59 235.27 m 60.66 235.27 62 233.92 62 232.27 c 62 230.61 60.66 229.27 59 229.27 c 57.34 229.27 56 230.61 56 232.27 c 56 233.92 57.34 235.27 59 235.27 c f
+BT 0.23 0.44 0.83 rg 1 0 0 1 68 229.67 Tm /F2 7 Tf (INFO) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 212.27 Tm /F2 11.5 Tf (Inline script) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 196.48 Tm /F1 9.5 Tf (2 inline scripts without a nonce, 1 inline event handler and 0 javascript: links. These must be moved or given a) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 182.7 Tm /F1 9.5 Tf (nonce before a strict CSP can be enforced.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 163.72 Tm /F2 7 Tf (WHAT TO DO) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 148.93 Tm /F2 8.5 Tf (1) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 148.93 Tm /F1 9.5 Tf (Move inline event handlers \(onclick=...\) into addEventListener calls in a script file.) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 132.65 Tm /F2 8.5 Tf (2) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 132.65 Tm /F1 9.5 Tf (Give each remaining inline <script> a nonce that matches your CSP.) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 109.17 m 539.28 109.17 l S
 BT 0.64 0.67 0.74 rg 1 0 0 1 56 36 Tm /F1 7.5 Tf (Hotaru 0.1.0   weak-shop.test   2026-12-01) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 7 of 10) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 7 of 11) Tj ET
 endstream
 endobj
 20 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 19 0 R /Annots [<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [56 599.42 405.49 611.02] /A << /S /URI /URI (https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage) >> >>] >>
 endobj
 21 0 obj
-<< /Length 6369 >>
+<< /Length 6497 >>
 stream
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 771.89 Tm /F2 7 Tf (WHAT TO DO) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 757.1 Tm /F2 8.5 Tf (1) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 757.1 Tm /F1 9.5 Tf (When you commission a penetration test or run a crawler, check that it drives the page like a user would.) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 743.33 Tm /F1 9.5 Tf (Elements made clickable only by script are where traditional crawlers lose coverage.) Tj ET
-BT 0.18 0.37 0.82 rg 1 0 0 1 56 725.28 Tm /F1 8 Tf (https://arxiv.org/abs/2609.02532) Tj ET
-0.89 0.91 0.94 RG 0.5 w 56 708.24 m 539.28 708.24 l S
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 666.24 Tm /F2 17 Tf (Exposed files and disclosure) Tj ET
-BT 0.85 0.18 0.13 rg 1 0 0 1 495.91 666.24 Tm /F2 12 Tf (21 / 100) Tj ET
-0.89 0.91 0.94 RG 0.75 w 56 654.24 m 539.28 654.24 l S
-0.63 0.07 0.12 rg 59 636.24 m 60.66 636.24 62 634.9 62 633.24 c 62 631.58 60.66 630.24 59 630.24 c 57.34 630.24 56 631.58 56 633.24 c 56 634.9 57.34 636.24 59 636.24 c f
-BT 0.63 0.07 0.12 rg 1 0 0 1 68 630.64 Tm /F2 7 Tf (FAIL  /  CRITICAL) Tj ET
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 613.24 Tm /F2 11.5 Tf (Keys and secrets in page source) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 597.45 Tm /F1 9.5 Tf (2 secret keys are published in code that every visitor downloads.) Tj ET
-0.96 0.97 0.98 rg 61 584.46 m 534.28 584.46 l 537.04 584.46 539.28 582.23 539.28 579.46 c 539.28 543.96 l 539.28 541.2 537.04 538.96 534.28 538.96 c 61 538.96 l 58.24 538.96 56 541.2 56 543.96 c 56 579.46 l 56 582.23 58.24 584.46 61 584.46 c h f
-BT 0.42 0.45 0.54 rg 1 0 0 1 68 569.46 Tm /F3 7.5 Tf (Stripe secret key in page HTML: sk_l... \(38 characters\)) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 68 558.96 Tm /F3 7.5 Tf (JSON Web Token in http://weak-shop.test:39317/app.js: eyJh... \(67 characters\)) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 68 548.46 Tm /F3 7.5 Tf (Stripe secret key in inline script: sk_l... \(38 characters\)) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 522.96 Tm /F2 7 Tf (WHAT TO DO) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 508.17 Tm /F2 8.5 Tf (1) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 508.17 Tm /F1 9.5 Tf (Treat every key that reached a browser as public: revoke and reissue it.) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 491.9 Tm /F2 8.5 Tf (2) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 491.9 Tm /F1 9.5 Tf (Move calls that need a secret key to your server and expose only the result.) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 475.63 Tm /F2 8.5 Tf (3) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 475.63 Tm /F1 9.5 Tf (For keys that are meant to be public \(Google Maps, Firebase\), restrict them by HTTP referrer and API in the) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 461.85 Tm /F1 9.5 Tf (provider console.) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 445.58 Tm /F2 8.5 Tf (4) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 445.58 Tm /F1 9.5 Tf (Add secret scanning to your build so keys cannot be shipped again.) Tj ET
-0.89 0.91 0.94 RG 0.5 w 56 422.09 m 539.28 422.09 l S
-0.63 0.07 0.12 rg 59 406.09 m 60.66 406.09 62 404.75 62 403.09 c 62 401.43 60.66 400.09 59 400.09 c 57.34 400.09 56 401.43 56 403.09 c 56 404.75 57.34 406.09 59 406.09 c f
-BT 0.63 0.07 0.12 rg 1 0 0 1 68 400.49 Tm /F2 7 Tf (FAIL  /  CRITICAL) Tj ET
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 383.09 Tm /F2 11.5 Tf (Sensitive files and debug endpoints) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 367.3 Tm /F1 9.5 Tf (2 sensitive files or endpoints are publicly reachable.) Tj ET
-0.96 0.97 0.98 rg 61 354.32 m 534.28 354.32 l 537.04 354.32 539.28 352.08 539.28 349.32 c 539.28 324.32 l 539.28 321.55 537.04 319.32 534.28 319.32 c 61 319.32 l 58.24 319.32 56 321.55 56 324.32 c 56 349.32 l 56 352.08 58.24 354.32 61 354.32 c h f
-BT 0.42 0.45 0.54 rg 1 0 0 1 68 339.32 Tm /F3 7.5 Tf (/.git/HEAD: Git repository \(full source code and history can be downloaded\)) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 68 328.82 Tm /F3 7.5 Tf (/.env: Environment file \(usually database passwords and API keys\)) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 303.32 Tm /F2 7 Tf (WHAT TO DO) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 288.53 Tm /F2 8.5 Tf (1) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 288.53 Tm /F1 9.5 Tf (Remove these files from the web root or block them in the web server configuration. Deny every path that) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 274.75 Tm /F1 9.5 Tf (starts with a dot except /.well-known/.) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 258.48 Tm /F2 8.5 Tf (2) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 258.48 Tm /F1 9.5 Tf (Assume every password and key in the exposed files is known to attackers. Change them all today.) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 242.2 Tm /F2 8.5 Tf (3) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 242.2 Tm /F1 9.5 Tf (Check the access logs to see who fetched these paths and when.) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 225.93 Tm /F2 8.5 Tf (4) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 225.93 Tm /F1 9.5 Tf (Deploy from a build folder that contains only public files, so repository and backup files cannot reach the) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 212.15 Tm /F1 9.5 Tf (server.) Tj ET
-BT 0.18 0.37 0.82 rg 1 0 0 1 56 194.11 Tm /F1 8 Tf (https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deploymen) Tj ET
-BT 0.18 0.37 0.82 rg 1 0 0 1 56 182.51 Tm /F1 8 Tf (t_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information) Tj ET
-0.89 0.91 0.94 RG 0.5 w 56 165.47 m 539.28 165.47 l S
-0.23 0.44 0.83 rg 59 149.47 m 60.66 149.47 62 148.12 62 146.47 c 62 144.81 60.66 143.47 59 143.47 c 57.34 143.47 56 144.81 56 146.47 c 56 148.12 57.34 149.47 59 149.47 c f
-BT 0.23 0.44 0.83 rg 1 0 0 1 68 143.87 Tm /F2 7 Tf (WARNING  /  LOW) Tj ET
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 126.47 Tm /F2 11.5 Tf (Source maps) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 110.68 Tm /F1 9.5 Tf (1 source map is public. Anyone can read your original, commented source code.) Tj ET
-0.96 0.97 0.98 rg 61 97.69 m 534.28 97.69 l 537.04 97.69 539.28 95.45 539.28 92.69 c 539.28 78.19 l 539.28 75.43 537.04 73.19 534.28 73.19 c 61 73.19 l 58.24 73.19 56 75.43 56 78.19 c 56 92.69 l 56 95.45 58.24 97.69 61 97.69 c h f
-BT 0.42 0.45 0.54 rg 1 0 0 1 68 82.69 Tm /F3 7.5 Tf (http://weak-shop.test:39317/app.js.map) Tj ET
+0.23 0.44 0.83 rg 59 775.89 m 60.66 775.89 62 774.55 62 772.89 c 62 771.23 60.66 769.89 59 769.89 c 57.34 769.89 56 771.23 56 772.89 c 56 774.55 57.34 775.89 59 775.89 c f
+BT 0.23 0.44 0.83 rg 1 0 0 1 68 770.29 Tm /F2 7 Tf (INFO) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 752.89 Tm /F2 11.5 Tf (Interactive surface) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 737.1 Tm /F1 9.5 Tf (Attack surface of this page: 1 form, 2 inputs, 3 links and buttons, and 1 clickable element that scanners which only) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 723.33 Tm /F1 9.5 Tf (follow links and buttons would miss.) Tj ET
+0.96 0.97 0.98 rg 61 710.34 m 534.28 710.34 l 537.04 710.34 539.28 708.1 539.28 705.34 c 539.28 690.84 l 539.28 688.08 537.04 685.84 534.28 685.84 c 61 685.84 l 58.24 685.84 56 688.08 56 690.84 c 56 705.34 l 56 708.1 58.24 710.34 61 710.34 c h f
+BT 0.42 0.45 0.54 rg 1 0 0 1 68 695.34 Tm /F3 7.5 Tf (<div class="card">) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 669.84 Tm /F2 7 Tf (WHAT TO DO) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 655.05 Tm /F2 8.5 Tf (1) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 655.05 Tm /F1 9.5 Tf (When you commission a penetration test or run a crawler, check that it drives the page like a user would.) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 641.28 Tm /F1 9.5 Tf (Elements made clickable only by script are where traditional crawlers lose coverage.) Tj ET
+BT 0.18 0.37 0.82 rg 1 0 0 1 56 623.23 Tm /F1 8 Tf (https://arxiv.org/abs/2609.02532) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 606.19 m 539.28 606.19 l S
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 564.19 Tm /F2 17 Tf (Exposed files and disclosure) Tj ET
+BT 0.85 0.18 0.13 rg 1 0 0 1 495.91 564.19 Tm /F2 12 Tf (21 / 100) Tj ET
+0.89 0.91 0.94 RG 0.75 w 56 552.19 m 539.28 552.19 l S
+0.63 0.07 0.12 rg 59 534.19 m 60.66 534.19 62 532.85 62 531.19 c 62 529.53 60.66 528.19 59 528.19 c 57.34 528.19 56 529.53 56 531.19 c 56 532.85 57.34 534.19 59 534.19 c f
+BT 0.63 0.07 0.12 rg 1 0 0 1 68 528.59 Tm /F2 7 Tf (FAIL  /  CRITICAL) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 511.19 Tm /F2 11.5 Tf (Keys and secrets in page source) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 495.4 Tm /F1 9.5 Tf (2 secret keys are published in code that every visitor downloads.) Tj ET
+0.96 0.97 0.98 rg 61 482.42 m 534.28 482.42 l 537.04 482.42 539.28 480.18 539.28 477.42 c 539.28 441.92 l 539.28 439.15 537.04 436.92 534.28 436.92 c 61 436.92 l 58.24 436.92 56 439.15 56 441.92 c 56 477.42 l 56 480.18 58.24 482.42 61 482.42 c h f
+BT 0.42 0.45 0.54 rg 1 0 0 1 68 467.42 Tm /F3 7.5 Tf (Stripe secret key in page HTML: sk_l... \(38 characters\)) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 68 456.92 Tm /F3 7.5 Tf (JSON Web Token in http://weak-shop.test:35397/app.js: eyJh... \(67 characters\)) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 68 446.42 Tm /F3 7.5 Tf (Stripe secret key in inline script: sk_l... \(38 characters\)) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 420.92 Tm /F2 7 Tf (WHAT TO DO) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 406.12 Tm /F2 8.5 Tf (1) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 406.12 Tm /F1 9.5 Tf (Treat every key that reached a browser as public: revoke and reissue it.) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 389.85 Tm /F2 8.5 Tf (2) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 389.85 Tm /F1 9.5 Tf (Move calls that need a secret key to your server and expose only the result.) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 373.58 Tm /F2 8.5 Tf (3) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 373.58 Tm /F1 9.5 Tf (For keys that are meant to be public \(Google Maps, Firebase\), restrict them by HTTP referrer and API in the) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 359.8 Tm /F1 9.5 Tf (provider console.) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 343.53 Tm /F2 8.5 Tf (4) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 343.53 Tm /F1 9.5 Tf (Add secret scanning to your build so keys cannot be shipped again.) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 320.04 m 539.28 320.04 l S
+0.63 0.07 0.12 rg 59 304.04 m 60.66 304.04 62 302.7 62 301.04 c 62 299.38 60.66 298.04 59 298.04 c 57.34 298.04 56 299.38 56 301.04 c 56 302.7 57.34 304.04 59 304.04 c f
+BT 0.63 0.07 0.12 rg 1 0 0 1 68 298.44 Tm /F2 7 Tf (FAIL  /  CRITICAL) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 281.04 Tm /F2 11.5 Tf (Sensitive files and debug endpoints) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 265.25 Tm /F1 9.5 Tf (2 sensitive files or endpoints are publicly reachable.) Tj ET
+0.96 0.97 0.98 rg 61 252.27 m 534.28 252.27 l 537.04 252.27 539.28 250.03 539.28 247.27 c 539.28 222.27 l 539.28 219.5 537.04 217.27 534.28 217.27 c 61 217.27 l 58.24 217.27 56 219.5 56 222.27 c 56 247.27 l 56 250.03 58.24 252.27 61 252.27 c h f
+BT 0.42 0.45 0.54 rg 1 0 0 1 68 237.27 Tm /F3 7.5 Tf (/.git/HEAD: Git repository \(full source code and history can be downloaded\)) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 68 226.77 Tm /F3 7.5 Tf (/.env: Environment file \(usually database passwords and API keys\)) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 201.27 Tm /F2 7 Tf (WHAT TO DO) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 186.48 Tm /F2 8.5 Tf (1) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 186.48 Tm /F1 9.5 Tf (Remove these files from the web root or block them in the web server configuration. Deny every path that) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 172.7 Tm /F1 9.5 Tf (starts with a dot except /.well-known/.) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 156.43 Tm /F2 8.5 Tf (2) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 156.43 Tm /F1 9.5 Tf (Assume every password and key in the exposed files is known to attackers. Change them all today.) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 140.15 Tm /F2 8.5 Tf (3) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 140.15 Tm /F1 9.5 Tf (Check the access logs to see who fetched these paths and when.) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 123.88 Tm /F2 8.5 Tf (4) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 123.88 Tm /F1 9.5 Tf (Deploy from a build folder that contains only public files, so repository and backup files cannot reach the) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 110.1 Tm /F1 9.5 Tf (server.) Tj ET
+BT 0.18 0.37 0.82 rg 1 0 0 1 56 92.06 Tm /F1 8 Tf (https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deploymen) Tj ET
+BT 0.18 0.37 0.82 rg 1 0 0 1 56 80.46 Tm /F1 8 Tf (t_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 63.42 m 539.28 63.42 l S
 BT 0.64 0.67 0.74 rg 1 0 0 1 56 36 Tm /F1 7.5 Tf (Hotaru 0.1.0   weak-shop.test   2026-12-01) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 8 of 10) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 8 of 11) Tj ET
 endstream
 endobj
 22 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 21 0 R /Annots [<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [56 720.24 170.29 731.84] /A << /S /URI /URI (https://arxiv.org/abs/2609.02532) >> >> << /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [56 189.07 537.95 200.67] /A << /S /URI /URI (https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information) >> >> << /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [56 177.47 415.26 189.07] /A << /S /URI /URI (https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information) >> >>] >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 21 0 R /Annots [<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [56 618.19 170.29 629.79] /A << /S /URI /URI (https://arxiv.org/abs/2609.02532) >> >> << /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [56 87.02 537.95 98.62] /A << /S /URI /URI (https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information) >> >> << /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [56 75.42 415.26 87.02] /A << /S /URI /URI (https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information) >> >>] >>
 endobj
 23 0 obj
-<< /Length 5170 >>
+<< /Length 5276 >>
 stream
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 771.89 Tm /F2 7 Tf (WHAT TO DO) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 757.1 Tm /F2 8.5 Tf (1) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 757.1 Tm /F1 9.5 Tf (Stop deploying .map files, or upload them only to your error tracker.) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 740.83 Tm /F2 8.5 Tf (2) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 740.83 Tm /F1 9.5 Tf (This is low risk on its own, but search the original source for secrets and internal URLs.) Tj ET
-0.89 0.91 0.94 RG 0.5 w 56 717.34 m 539.28 717.34 l S
-0.23 0.44 0.83 rg 59 701.34 m 60.66 701.34 62 700 62 698.34 c 62 696.68 60.66 695.34 59 695.34 c 57.34 695.34 56 696.68 56 698.34 c 56 700 57.34 701.34 59 701.34 c f
-BT 0.23 0.44 0.83 rg 1 0 0 1 68 695.74 Tm /F2 7 Tf (WARNING  /  LOW) Tj ET
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 678.34 Tm /F2 11.5 Tf (security.txt) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 662.55 Tm /F1 9.5 Tf (No security.txt. Someone who finds a vulnerability has no stated way to tell you.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 643.56 Tm /F2 7 Tf (WHAT TO DO) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 628.78 Tm /F2 8.5 Tf (1) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 628.78 Tm /F1 9.5 Tf (Create /.well-known/security.txt with at least: Contact: mailto:security@weak-shop.test and Expires: <a date) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 615 Tm /F1 9.5 Tf (within a year>.) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 598.72 Tm /F2 8.5 Tf (2) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 598.72 Tm /F1 9.5 Tf (Make sure the mailbox is read.) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 58 582.45 Tm /F2 8.5 Tf (3) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 72 582.45 Tm /F1 9.5 Tf (Generate the file at securitytxt.org.) Tj ET
-BT 0.18 0.37 0.82 rg 1 0 0 1 56 564.41 Tm /F1 8 Tf (https://securitytxt.org/) Tj ET
-0.89 0.91 0.94 RG 0.5 w 56 547.37 m 539.28 547.37 l S
-0.1 0.56 0.3 rg 59 531.37 m 60.66 531.37 62 530.02 62 528.37 c 62 526.71 60.66 525.37 59 525.37 c 57.34 525.37 56 526.71 56 528.37 c 56 530.02 57.34 531.37 59 531.37 c f
-BT 0.1 0.56 0.3 rg 1 0 0 1 68 525.76 Tm /F2 7 Tf (PASS) Tj ET
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 508.36 Tm /F2 11.5 Tf (Software versions in headers) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 492.57 Tm /F1 9.5 Tf (Response headers do not reveal software versions.) Tj ET
-0.89 0.91 0.94 RG 0.5 w 56 467.59 m 539.28 467.59 l S
-0.1 0.56 0.3 rg 59 451.59 m 60.66 451.59 62 450.25 62 448.59 c 62 446.93 60.66 445.59 59 445.59 c 57.34 445.59 56 446.93 56 448.59 c 56 450.25 57.34 451.59 59 451.59 c f
-BT 0.1 0.56 0.3 rg 1 0 0 1 68 445.99 Tm /F2 7 Tf (PASS) Tj ET
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 428.59 Tm /F2 11.5 Tf (Directory listing) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 412.8 Tm /F1 9.5 Tf (Asset folders do not list their contents.) Tj ET
-0.89 0.91 0.94 RG 0.5 w 56 387.82 m 539.28 387.82 l S
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 345.82 Tm /F2 17 Tf (Email authentication) Tj ET
-0.89 0.91 0.94 RG 0.75 w 56 333.82 m 539.28 333.82 l S
-BT 0.64 0.67 0.74 rg 1 0 0 1 56 311.81 Tm /F2 7 Tf (NOT CHECKED IN THIS SCAN) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 296.84 Tm /F1 8.5 Tf (SPF. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 283.52 Tm /F1 8.5 Tf (DMARC. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 270.19 Tm /F1 8.5 Tf (DKIM. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 256.87 Tm /F1 8.5 Tf (MTA-STS and TLS reporting. Needs a public domain name. Local addresses and IP addresses have no DNS or email records) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 244.54 Tm /F1 8.5 Tf (to check.) Tj ET
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 202.19 Tm /F2 17 Tf (DNS) Tj ET
-0.89 0.91 0.94 RG 0.75 w 56 190.19 m 539.28 190.19 l S
-BT 0.64 0.67 0.74 rg 1 0 0 1 56 168.19 Tm /F2 7 Tf (NOT CHECKED IN THIS SCAN) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 153.22 Tm /F1 8.5 Tf (DNSSEC. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 139.89 Tm /F1 8.5 Tf (Certificate authority restriction \(CAA\). Needs a public domain name. Local addresses and IP addresses have no DNS or email) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 127.57 Tm /F1 8.5 Tf (records to check.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 114.24 Tm /F1 8.5 Tf (Name servers. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 100.92 Tm /F1 8.5 Tf (Dangling DNS aliases \(subdomain takeover\). Needs a public domain name. Local addresses and IP addresses have no DNS or) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 88.59 Tm /F1 8.5 Tf (email records to check.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 75.27 Tm /F1 8.5 Tf (Addresses. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
+0.23 0.44 0.83 rg 59 775.89 m 60.66 775.89 62 774.55 62 772.89 c 62 771.23 60.66 769.89 59 769.89 c 57.34 769.89 56 771.23 56 772.89 c 56 774.55 57.34 775.89 59 775.89 c f
+BT 0.23 0.44 0.83 rg 1 0 0 1 68 770.29 Tm /F2 7 Tf (WARNING  /  LOW) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 752.89 Tm /F2 11.5 Tf (Source maps) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 737.1 Tm /F1 9.5 Tf (1 source map is public. Anyone can read your original, commented source code.) Tj ET
+0.96 0.97 0.98 rg 61 724.12 m 534.28 724.12 l 537.04 724.12 539.28 721.88 539.28 719.12 c 539.28 704.62 l 539.28 701.85 537.04 699.62 534.28 699.62 c 61 699.62 l 58.24 699.62 56 701.85 56 704.62 c 56 719.12 l 56 721.88 58.24 724.12 61 724.12 c h f
+BT 0.42 0.45 0.54 rg 1 0 0 1 68 709.12 Tm /F3 7.5 Tf (http://weak-shop.test:35397/app.js.map) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 683.62 Tm /F2 7 Tf (WHAT TO DO) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 668.83 Tm /F2 8.5 Tf (1) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 668.83 Tm /F1 9.5 Tf (Stop deploying .map files, or upload them only to your error tracker.) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 652.55 Tm /F2 8.5 Tf (2) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 652.55 Tm /F1 9.5 Tf (This is low risk on its own, but search the original source for secrets and internal URLs.) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 629.06 m 539.28 629.06 l S
+0.23 0.44 0.83 rg 59 613.06 m 60.66 613.06 62 611.72 62 610.06 c 62 608.41 60.66 607.06 59 607.06 c 57.34 607.06 56 608.41 56 610.06 c 56 611.72 57.34 613.06 59 613.06 c f
+BT 0.23 0.44 0.83 rg 1 0 0 1 68 607.46 Tm /F2 7 Tf (WARNING  /  LOW) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 590.06 Tm /F2 11.5 Tf (security.txt) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 574.27 Tm /F1 9.5 Tf (No security.txt. Someone who finds a vulnerability has no stated way to tell you.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 555.29 Tm /F2 7 Tf (WHAT TO DO) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 540.5 Tm /F2 8.5 Tf (1) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 540.5 Tm /F1 9.5 Tf (Create /.well-known/security.txt with at least: Contact: mailto:security@weak-shop.test and Expires: <a date) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 526.72 Tm /F1 9.5 Tf (within a year>.) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 510.45 Tm /F2 8.5 Tf (2) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 510.45 Tm /F1 9.5 Tf (Make sure the mailbox is read.) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 58 494.18 Tm /F2 8.5 Tf (3) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 72 494.18 Tm /F1 9.5 Tf (Generate the file at securitytxt.org.) Tj ET
+BT 0.18 0.37 0.82 rg 1 0 0 1 56 476.13 Tm /F1 8 Tf (https://securitytxt.org/) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 459.09 m 539.28 459.09 l S
+0.1 0.56 0.3 rg 59 443.09 m 60.66 443.09 62 441.75 62 440.09 c 62 438.43 60.66 437.09 59 437.09 c 57.34 437.09 56 438.43 56 440.09 c 56 441.75 57.34 443.09 59 443.09 c f
+BT 0.1 0.56 0.3 rg 1 0 0 1 68 437.49 Tm /F2 7 Tf (PASS) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 420.09 Tm /F2 11.5 Tf (Software versions in headers) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 404.3 Tm /F1 9.5 Tf (Response headers do not reveal software versions.) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 379.32 m 539.28 379.32 l S
+0.1 0.56 0.3 rg 59 363.32 m 60.66 363.32 62 361.97 62 360.32 c 62 358.66 60.66 357.32 59 357.32 c 57.34 357.32 56 358.66 56 360.32 c 56 361.97 57.34 363.32 59 363.32 c f
+BT 0.1 0.56 0.3 rg 1 0 0 1 68 357.72 Tm /F2 7 Tf (PASS) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 340.32 Tm /F2 11.5 Tf (Directory listing) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 324.53 Tm /F1 9.5 Tf (Asset folders do not list their contents.) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 299.54 m 539.28 299.54 l S
+0.23 0.44 0.83 rg 59 283.54 m 60.66 283.54 62 282.2 62 280.54 c 62 278.88 60.66 277.54 59 277.54 c 57.34 277.54 56 278.88 56 280.54 c 56 282.2 57.34 283.54 59 283.54 c f
+BT 0.23 0.44 0.83 rg 1 0 0 1 68 277.94 Tm /F2 7 Tf (INFO) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 260.54 Tm /F2 11.5 Tf (WordPress, Drupal and Shopify) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 244.75 Tm /F1 9.5 Tf (No WordPress, Drupal or Shopify site was recognised, so there is nothing platform-specific to check.) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 219.77 m 539.28 219.77 l S
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 177.77 Tm /F2 17 Tf (Email authentication) Tj ET
+0.89 0.91 0.94 RG 0.75 w 56 165.77 m 539.28 165.77 l S
+BT 0.64 0.67 0.74 rg 1 0 0 1 56 143.77 Tm /F2 7 Tf (NOT CHECKED IN THIS SCAN) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 128.8 Tm /F1 8.5 Tf (SPF. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 115.47 Tm /F1 8.5 Tf (DMARC. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 102.14 Tm /F1 8.5 Tf (DKIM. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 88.82 Tm /F1 8.5 Tf (MTA-STS and TLS reporting. Needs a public domain name. Local addresses and IP addresses have no DNS or email records) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 76.49 Tm /F1 8.5 Tf (to check.) Tj ET
 BT 0.64 0.67 0.74 rg 1 0 0 1 56 36 Tm /F1 7.5 Tf (Hotaru 0.1.0   weak-shop.test   2026-12-01) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 9 of 10) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 496.75 36 Tm /F1 7.5 Tf (Page 9 of 11) Tj ET
 endstream
 endobj
 24 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 23 0 R /Annots [<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [56 559.36 132.03 570.96] /A << /S /URI /URI (https://securitytxt.org/) >> >>] >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 23 0 R /Annots [<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [56 471.09 132.03 482.69] /A << /S /URI /URI (https://securitytxt.org/) >> >>] >>
 endobj
 25 0 obj
-<< /Length 6218 >>
+<< /Length 5770 >>
 stream
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 749.89 Tm /F2 17 Tf (Runtime behaviour) Tj ET
-0.89 0.91 0.94 RG 0.75 w 56 737.89 m 539.28 737.89 l S
-BT 0.64 0.67 0.74 rg 1 0 0 1 56 715.89 Tm /F2 7 Tf (NOT CHECKED IN THIS SCAN) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 700.92 Tm /F1 8.5 Tf (Runtime monitor. Runtime monitoring is switched off in this scan profile.) Tj ET
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 658.57 Tm /F2 17 Tf (Appendix A: script inventory) Tj ET
-0.89 0.91 0.94 RG 0.75 w 56 646.57 m 539.28 646.57 l S
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 622.78 Tm /F1 9.5 Tf (Every script on the page when it was scanned. Keep this list, write down why each script is there, and compare it) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 609 Tm /F1 9.5 Tf (with the next report. The hash is the SHA-256 of the script text, where the browser was allowed to read it.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 586.02 Tm /F2 7 Tf (SOURCE) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 361.28 586.02 Tm /F2 7 Tf (PARTY) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 407.28 586.02 Tm /F2 7 Tf (PINNED) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 586.02 Tm /F2 7 Tf (SHA-256, FIRST 16) Tj ET
-0.89 0.91 0.94 RG 0.5 w 56 580.02 m 539.28 580.02 l S
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 567.52 Tm /F3 7 Tf (https://code.jquery.com/jquery-1.12.4.min.js) Tj ET
-BT 0.78 0.47 0 rg 1 0 0 1 361.28 567.52 Tm /F1 8 Tf (third) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 567.52 Tm /F1 8 Tf (no) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 567.52 Tm /F3 7 Tf (not readable) Tj ET
-0.96 0.97 0.98 RG 0.5 w 56 562.02 m 539.28 562.02 l S
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 553.02 Tm /F3 7 Tf (http://weak-shop.test:39317/app.js) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 361.28 553.02 Tm /F1 8 Tf (first) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 553.02 Tm /F1 8 Tf (no) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 553.02 Tm /F3 7 Tf (not readable) Tj ET
-0.96 0.97 0.98 RG 0.5 w 56 547.52 m 539.28 547.52 l S
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 538.52 Tm /F3 7 Tf (\(inline #1\)) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 361.28 538.52 Tm /F1 8 Tf (inline) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 538.52 Tm /F1 8 Tf (-) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 538.52 Tm /F3 7 Tf (not readable) Tj ET
-0.96 0.97 0.98 RG 0.5 w 56 533.02 m 539.28 533.02 l S
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 524.02 Tm /F3 7 Tf (\(inline #2\)) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 361.28 524.02 Tm /F1 8 Tf (inline) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 524.02 Tm /F1 8 Tf (-) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 524.02 Tm /F3 7 Tf (not readable) Tj ET
-0.96 0.97 0.98 RG 0.5 w 56 518.52 m 539.28 518.52 l S
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 509.52 Tm /F3 7 Tf (http://cdn.example.net/old.js) Tj ET
-BT 0.78 0.47 0 rg 1 0 0 1 361.28 509.52 Tm /F1 8 Tf (third) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 509.52 Tm /F1 8 Tf (no) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 509.52 Tm /F3 7 Tf (not readable) Tj ET
-0.96 0.97 0.98 RG 0.5 w 56 504.02 m 539.28 504.02 l S
-BT 0.08 0.09 0.15 rg 1 0 0 1 56 464.52 Tm /F2 17 Tf (Appendix B: how this report was made) Tj ET
-0.89 0.91 0.94 RG 0.75 w 56 452.52 m 539.28 452.52 l S
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 430.52 Tm /F2 7 Tf (WHERE IT RAN) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 415.73 Tm /F1 9.5 Tf (Hotaru ran in the web browser of the person who started the scan. Every request went from that browser to the site) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 401.95 Tm /F1 9.5 Tf (or to a public service. No scanning server was involved, and this file was generated on the same device.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 377.97 Tm /F2 7 Tf (HOW THE SCORE WORKS) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 363.18 Tm /F1 9.5 Tf (Each check that passed, warned or failed counts with a weight: a pass scores 1, a warning 0.5 and a failure 0,) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 349.4 Tm /F1 9.5 Tf (unless the check gives a partial score. An area score is the weighted average of its checks. The overall score is) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 335.63 Tm /F1 9.5 Tf (the weighted average of the areas that were checked. One critical failure caps the score at 39 and one high failure) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 321.85 Tm /F1 9.5 Tf (at 69. Grades: A+ from 95, A from 85, B from 70, C from 55, D from 40, F below.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 297.87 Tm /F2 7 Tf (WHAT WAS NOT CHECKED) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 283.08 Tm /F1 9.5 Tf (A browser can read response headers, cookies and scripts only for the site it is running on, so a scan from outside) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 269.3 Tm /F1 9.5 Tf (covers DNS, email, certificates and public services. Checks that did not run are listed as "not checked" and count) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 255.53 Tm /F1 9.5 Tf (neither for nor against the score.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 231.54 Tm /F2 7 Tf (LIMITS) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 216.75 Tm /F1 9.5 Tf (This is an automated review of configuration and of what a browser can see. It does not log in, exploit anything or) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 202.98 Tm /F1 9.5 Tf (test server-side code, so it cannot find SQL injection, broken access control or flaws in business logic. Script) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 189.2 Tm /F1 9.5 Tf (findings come from pattern matching and need a person to confirm them. Malicious scripts often act only for some) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 175.43 Tm /F1 9.5 Tf (visitors or at certain hours, so a clean scan does not prove a site is clean. Cookies with the HttpOnly flag and the) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 161.65 Tm /F1 9.5 Tf (TLS configuration are not visible to a script in the page.) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 56 137.67 Tm /F2 7 Tf (FILE PROBES) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 122.88 Tm /F1 9.5 Tf (The person scanning confirmed they are allowed to test this site, and Hotaru requested a fixed list of well-known) Tj ET
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 109.1 Tm /F1 9.5 Tf (file paths on it. Each response was matched against a signature and then discarded.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 770.92 Tm /F1 8.5 Tf (BIMI and DANE. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 728.57 Tm /F2 17 Tf (DNS) Tj ET
+0.89 0.91 0.94 RG 0.75 w 56 716.57 m 539.28 716.57 l S
+BT 0.64 0.67 0.74 rg 1 0 0 1 56 694.57 Tm /F2 7 Tf (NOT CHECKED IN THIS SCAN) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 679.6 Tm /F1 8.5 Tf (DNSSEC. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 666.27 Tm /F1 8.5 Tf (Certificate authority restriction \(CAA\). Needs a public domain name. Local addresses and IP addresses have no DNS or email) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 653.95 Tm /F1 8.5 Tf (records to check.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 640.62 Tm /F1 8.5 Tf (Name servers. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 627.3 Tm /F1 8.5 Tf (Dangling DNS aliases \(subdomain takeover\). Needs a public domain name. Local addresses and IP addresses have no DNS or) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 614.97 Tm /F1 8.5 Tf (email records to check.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 601.65 Tm /F1 8.5 Tf (Addresses. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 588.32 Tm /F1 8.5 Tf (Domain registration. Needs a public domain name. Local addresses and IP addresses have no DNS or email records to check.) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 545.97 Tm /F2 17 Tf (Runtime behaviour) Tj ET
+0.89 0.91 0.94 RG 0.75 w 56 533.97 m 539.28 533.97 l S
+0.23 0.44 0.83 rg 59 515.97 m 60.66 515.97 62 514.62 62 512.97 c 62 511.31 60.66 509.97 59 509.97 c 57.34 509.97 56 511.31 56 512.97 c 56 514.62 57.34 515.97 59 515.97 c f
+BT 0.23 0.44 0.83 rg 1 0 0 1 68 510.37 Tm /F2 7 Tf (INFO) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 492.97 Tm /F2 11.5 Tf (Service workers) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 477.18 Tm /F1 9.5 Tf (No service worker is registered for this site in this browser.) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 452.19 m 539.28 452.19 l S
+BT 0.64 0.67 0.74 rg 1 0 0 1 56 432.19 Tm /F2 7 Tf (NOT CHECKED IN THIS SCAN) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 417.22 Tm /F1 8.5 Tf (Runtime monitor. Runtime monitoring is switched off in this scan profile.) Tj ET
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 374.87 Tm /F2 17 Tf (Appendix A: script inventory) Tj ET
+0.89 0.91 0.94 RG 0.75 w 56 362.87 m 539.28 362.87 l S
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 339.08 Tm /F1 9.5 Tf (Every script on the page when it was scanned. Keep this list, write down why each script is there, and compare it) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 325.3 Tm /F1 9.5 Tf (with the next report. The hash is the SHA-256 of the script text, where the browser was allowed to read it.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 302.32 Tm /F2 7 Tf (SOURCE) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 361.28 302.32 Tm /F2 7 Tf (PARTY) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 407.28 302.32 Tm /F2 7 Tf (PINNED) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 302.32 Tm /F2 7 Tf (SHA-256, FIRST 16) Tj ET
+0.89 0.91 0.94 RG 0.5 w 56 296.32 m 539.28 296.32 l S
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 283.82 Tm /F3 7 Tf (https://code.jquery.com/jquery-1.12.4.min.js) Tj ET
+BT 0.78 0.47 0 rg 1 0 0 1 361.28 283.82 Tm /F1 8 Tf (third) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 283.82 Tm /F1 8 Tf (no) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 283.82 Tm /F3 7 Tf (not readable) Tj ET
+0.96 0.97 0.98 RG 0.5 w 56 278.32 m 539.28 278.32 l S
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 269.32 Tm /F3 7 Tf (http://weak-shop.test:35397/app.js) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 361.28 269.32 Tm /F1 8 Tf (first) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 269.32 Tm /F1 8 Tf (no) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 269.32 Tm /F3 7 Tf (not readable) Tj ET
+0.96 0.97 0.98 RG 0.5 w 56 263.82 m 539.28 263.82 l S
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 254.82 Tm /F3 7 Tf (\(inline #1\)) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 361.28 254.82 Tm /F1 8 Tf (inline) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 254.82 Tm /F1 8 Tf (-) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 254.82 Tm /F3 7 Tf (not readable) Tj ET
+0.96 0.97 0.98 RG 0.5 w 56 249.32 m 539.28 249.32 l S
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 240.32 Tm /F3 7 Tf (\(inline #2\)) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 361.28 240.32 Tm /F1 8 Tf (inline) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 240.32 Tm /F1 8 Tf (-) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 240.32 Tm /F3 7 Tf (not readable) Tj ET
+0.96 0.97 0.98 RG 0.5 w 56 234.82 m 539.28 234.82 l S
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 225.82 Tm /F3 7 Tf (http://cdn.example.net/old.js) Tj ET
+BT 0.78 0.47 0 rg 1 0 0 1 361.28 225.82 Tm /F1 8 Tf (third) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 225.82 Tm /F1 8 Tf (no) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 225.82 Tm /F3 7 Tf (not readable) Tj ET
+0.96 0.97 0.98 RG 0.5 w 56 220.32 m 539.28 220.32 l S
+BT 0.08 0.09 0.15 rg 1 0 0 1 56 180.82 Tm /F2 17 Tf (Appendix B: how this report was made) Tj ET
+0.89 0.91 0.94 RG 0.75 w 56 168.82 m 539.28 168.82 l S
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 146.82 Tm /F2 7 Tf (WHERE IT RAN) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 132.03 Tm /F1 9.5 Tf (Hotaru ran in the web browser of the person who started the scan. Every request went from that browser to the site) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 118.25 Tm /F1 9.5 Tf (or to a public service. No scanning server was involved, and this file was generated on the same device.) Tj ET
 BT 0.64 0.67 0.74 rg 1 0 0 1 56 36 Tm /F1 7.5 Tf (Hotaru 0.1.0   weak-shop.test   2026-12-01) Tj ET
-BT 0.64 0.67 0.74 rg 1 0 0 1 492.58 36 Tm /F1 7.5 Tf (Page 10 of 10) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 492.58 36 Tm /F1 7.5 Tf (Page 10 of 11) Tj ET
 endstream
 endobj
 26 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 25 0 R >>
 endobj
+27 0 obj
+<< /Length 2721 >>
+stream
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 771.89 Tm /F2 7 Tf (HOW THE SCORE WORKS) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 757.1 Tm /F1 9.5 Tf (Each check that passed, warned or failed counts with a weight: a pass scores 1, a warning 0.5 and a failure 0,) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 743.33 Tm /F1 9.5 Tf (unless the check gives a partial score. An area score is the weighted average of its checks. The overall score is) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 729.55 Tm /F1 9.5 Tf (the weighted average of the areas that were checked. One critical failure caps the score at 39 and one high failure) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 715.78 Tm /F1 9.5 Tf (at 69. Grades: A+ from 95, A from 85, B from 70, C from 55, D from 40, F below.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 691.79 Tm /F2 7 Tf (WHAT WAS NOT CHECKED) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 677 Tm /F1 9.5 Tf (A browser can read response headers, cookies and scripts only for the site it is running on, so a scan from outside) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 663.22 Tm /F1 9.5 Tf (covers DNS, email, certificates and public services. Checks that did not run are listed as "not checked" and count) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 649.45 Tm /F1 9.5 Tf (neither for nor against the score.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 625.46 Tm /F2 7 Tf (LIMITS) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 610.67 Tm /F1 9.5 Tf (This is an automated review of configuration and of what a browser can see. It does not log in, exploit anything or) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 596.9 Tm /F1 9.5 Tf (test server-side code, so it cannot find SQL injection, broken access control or flaws in business logic. Script) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 583.13 Tm /F1 9.5 Tf (findings come from pattern matching and need a person to confirm them. Malicious scripts often act only for some) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 569.35 Tm /F1 9.5 Tf (visitors or at certain hours, so a clean scan does not prove a site is clean. Cookies with the HttpOnly flag and the) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 555.57 Tm /F1 9.5 Tf (TLS configuration are not visible to a script in the page.) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 56 531.59 Tm /F2 7 Tf (FILE PROBES) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 516.8 Tm /F1 9.5 Tf (The person scanning confirmed they are allowed to test this site, and Hotaru requested a fixed list of well-known) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 503.03 Tm /F1 9.5 Tf (file paths on it. Each response was matched against a signature and then discarded.) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 56 36 Tm /F1 7.5 Tf (Hotaru 0.1.0   weak-shop.test   2026-12-01) Tj ET
+BT 0.64 0.67 0.74 rg 1 0 0 1 492.58 36 Tm /F1 7.5 Tf (Page 11 of 11) Tj ET
+endstream
+endobj
+28 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 27 0 R >>
+endobj
 xref
-0 27
+0 29
 0000000000 65535 f 
 0000000015 00000 n 
 0000000064 00000 n 
-0000000185 00000 n 
-0000000282 00000 n 
-0000000384 00000 n 
-0000000479 00000 n 
-0000000683 00000 n 
-0000011140 00000 n 
-0000011292 00000 n 
-0000016679 00000 n 
-0000017642 00000 n 
-0000023372 00000 n 
-0000024277 00000 n 
-0000030431 00000 n 
-0000030919 00000 n 
-0000037204 00000 n 
-0000037724 00000 n 
-0000043396 00000 n 
-0000043733 00000 n 
-0000049809 00000 n 
-0000050172 00000 n 
-0000056594 00000 n 
-0000057549 00000 n 
-0000062772 00000 n 
-0000063067 00000 n 
-0000069338 00000 n 
+0000000192 00000 n 
+0000000289 00000 n 
+0000000391 00000 n 
+0000000486 00000 n 
+0000000690 00000 n 
+0000011148 00000 n 
+0000011300 00000 n 
+0000016687 00000 n 
+0000017650 00000 n 
+0000023380 00000 n 
+0000024285 00000 n 
+0000030439 00000 n 
+0000030927 00000 n 
+0000037212 00000 n 
+0000037732 00000 n 
+0000043404 00000 n 
+0000043741 00000 n 
+0000049403 00000 n 
+0000049766 00000 n 
+0000056316 00000 n 
+0000057267 00000 n 
+0000062596 00000 n 
+0000062891 00000 n 
+0000068714 00000 n 
+0000068868 00000 n 
+0000071642 00000 n 
 trailer
-<< /Size 27 /Root 1 0 R /Info 6 0 R >>
+<< /Size 29 /Root 1 0 R /Info 6 0 R >>
 startxref
-69492
+71796
 %%EOF

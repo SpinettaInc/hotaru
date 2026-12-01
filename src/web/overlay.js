@@ -6,6 +6,7 @@ import css from './ui.css';
 import { createScannerUi, h } from './ui.js';
 import { SELF_ATTRIBUTE } from './collect.js';
 import { VERSION } from '../core/util.js';
+import { translator } from './i18n.js';
 
 const PANEL_CSS = `
 :host { all: initial; }
@@ -43,6 +44,7 @@ let current = null;
 export function open(win = window) {
     if (current && current.host.isConnected) { return current; }
     const doc = win.document;
+    const tr = translator(doc.documentElement.lang);
     const host = doc.createElement('div');
     host.setAttribute(SELF_ATTRIBUTE, '');
     const shadow = host.attachShadow({ mode: 'open' });
@@ -58,7 +60,7 @@ export function open(win = window) {
             h(doc, 'span', { class: 'ht-logo' }),
             h(doc, 'strong', null, 'Hotaru'),
             h(doc, 'span', { class: 'ht-muted' }, 'v' + VERSION),
-            h(doc, 'button', { class: 'ht-btn ht-close', type: 'button', onclick: close }, 'Close')),
+            h(doc, 'button', { class: 'ht-btn ht-close', type: 'button', onclick: close }, tr('Close'))),
         body);
     shadow.appendChild(panel);
     (doc.body || doc.documentElement).appendChild(host);

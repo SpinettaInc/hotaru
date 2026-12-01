@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Hotaru security scan",
+  "version": "0.1.0",
+  "description": "Scans the page you are on for security problems: headers, scripts, cookies, exposed files. Runs in the tab. Sends nothing to a server.",
+  "permissions": ["activeTab", "scripting", "cookies"],
+  "action": { "default_title": "Scan this page with Hotaru" },
+  "background": { "service_worker": "background.js" },
+  "icons": { "16": "icon-16.png", "48": "icon-48.png", "128": "icon-128.png" }
+}

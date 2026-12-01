@@ -60,6 +60,9 @@ write(out('_headers'), `/*
 `);
 write(out('.well-known', 'security.txt'), 'Contact: https://github.com/SpinettaInc/hotaru/security/advisories/new\nExpires: ' + new Date(Date.now() + 300 * 86400000).toISOString().slice(0, 10) + 'T00:00:00Z\nPreferred-Languages: en, ja\n');
 
+// The browser extension carries its own copy of the scanner.
+fs.copyFileSync(out('hotaru.js'), path.join(root, 'extension', 'hotaru.js'));
+
 // 4. Checksums, so a self-hosted copy can be verified.
 const sums = ['hotaru.js', 'hotaru.min.js', 'hotaru.mjs'].map((f) => crypto.createHash('sha256').update(fs.readFileSync(out(f))).digest('hex') + '  ' + f).join('\n') + '\n';
 write(out('SHA256SUMS'), sums);

@@ -11,7 +11,10 @@ const SESSION_NAME = /sess|(^|[_-])sid$|auth|token|jwt|login|remember|connect\.s
 const NOT_SESSION = /csrf|xsrf|consent|cookie_?(notice|banner|policy)|_ga|_gid|_gcl|_fbp|utm|lang|locale|theme|^__stripe|^_hj|^intercom|^ajs_|^amplitude|^mp_|^optimizely|^_cl[cs]k|^hubspot|^__hs|^_pk_|^mf_|^__cf|^_dd_/i;
 
 async function cookies(ctx) {
-    const list = ctx.page.cookies || [];
+    const all = ctx.page.cookies || [];
+    // A page script only sees cookies without HttpOnly. The browser extension sees every cookie and its flags.
+    const complete = Boolean(ctx.page.cookiesComplete);
+    const list = all.filter((c) => c.httpOnly !== true);
     const session = list.filter((c) => SESSION_NAME.test(c.name) && !NOT_SESSION.test(c.name));
     const issues = [];
     for (const c of session) {
@@ -25,7 +28,7 @@ async function cookies(ctx) {
     for (const c of list.filter((x) => x.sameSite === 'none' && SESSION_NAME.test(x.name) && !NOT_SESSION.test(x.name))) {
         issues.push({ severity: 'low', text: 'Cookie "' + c.name + '" uses SameSite=None, so it is sent on requests started by other sites.', action: 'Use SameSite=Lax or Strict unless the cookie must work inside another site.' });
     }
-    const note = 'Cookies with the HttpOnly flag are invisible to scripts, which is the point, so they are not listed here.';
+    const note = complete ? 'All ' + all.length + ' cookies and their flags were read through the browser extension, ' + (all.length - list.length) + ' of them HttpOnly.' : 'Cookies with the HttpOnly flag are invisible to scripts, which is the point, so they are not listed here.';
     if (!issues.length) {
         return pass(list.length ? plural(list.length, 'cookie is', 'cookies are') + ' readable by scripts and none looks like a session cookie.' : 'No cookies are readable by scripts on this page.', { evidence: [note] });
     }
