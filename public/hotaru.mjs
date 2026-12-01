@@ -629,7 +629,7 @@ async function caa(ctx) {
         actions: ['Optional: add an iodef record so authorities can report refused requests, for example: 0 iodef "mailto:security@' + apex + '".']
       });
     }
-    return pass("CAA records limit certificate issuing to " + (issuers.filter(Boolean).join(", ") || "nobody") + ".", { evidence });
+    return pass("CAA records limit certificate issuing to " + (issuers.filter((i) => i && i !== ";").join(", ") || "nobody") + ".", { evidence });
   }
   return warn("low", "No CAA record: any certificate authority may issue a certificate for " + apex + ".", {
     actions: [
@@ -1263,7 +1263,8 @@ async function referrer(ctx) {
     return warn("low", "No Referrer-Policy. Current browsers default to a safe value, older ones send the full URL to other sites.", { actions: ["Send Referrer-Policy: strict-origin-when-cross-origin (or no-referrer)."], refs: ref });
   }
   if (policy === "unsafe-url" || policy === "no-referrer-when-downgrade" || policy === "origin-when-cross-origin") {
-    return warn(policy === "origin-when-cross-origin" ? "low" : "medium", 'Referrer-Policy "' + policy + '" sends full page URLs, including any tokens in them, to other sites.', { evidence: ["Referrer-Policy: " + policy], actions: ["Change it to strict-origin-when-cross-origin or no-referrer."], refs: ref });
+    const origin = policy === "origin-when-cross-origin";
+    return warn(origin ? "low" : "medium", origin ? `Referrer-Policy "origin-when-cross-origin" still sends the site's address to plain HTTP pages.` : 'Referrer-Policy "' + policy + '" sends full page URLs, including any tokens in them, to other sites.', { evidence: ["Referrer-Policy: " + policy], actions: ["Change it to strict-origin-when-cross-origin or no-referrer."], refs: ref });
   }
   return pass("Referrer-Policy is " + policy + ".");
 }
@@ -1931,7 +1932,7 @@ async function surface(ctx) {
   });
 }
 var contentChecks = [
-  { id: "content.cookies", category: "content", title: "Cookies readable by scripts", weight: 4, needs: ["page"], run: cookies },
+  { id: "content.cookies", category: "content", title: "Cookie flags", weight: 4, needs: ["page"], run: cookies },
   { id: "content.storage", category: "content", title: "Tokens in web storage", weight: 3, needs: ["page"], run: storage },
   { id: "exposure.secrets", category: "exposure", title: "Keys and secrets in page source", weight: 6, needs: ["page"], run: sourceSecrets },
   { id: "content.mixed", category: "content", title: "Mixed content", weight: 3, needs: ["page"], run: mixed },
@@ -2014,7 +2015,7 @@ async function behaviour(ctx) {
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
   }
-  const note = unread ? [plural(unread, "third-party script") + " could not be read across origins. The host names were still checked."] : [];
+  const note = unread ? [plural(unread, "external script") + " could not be read. The host names were still checked."] : [];
   if (!flagged.length) {
     return pass("No known-bad domains or hostile code patterns in " + plural(scripts.length, "script") + ".", { evidence: note });
   }
@@ -2120,6 +2121,9 @@ async function deadHosts(ctx) {
   const dead = [];
   const listed = hosts.filter((h2) => iocMatch(h2));
   await Promise.all(hosts.slice(0, 80).map(async (host) => {
+    if (isIp(host)) {
+      return;
+    }
     try {
       const res = await ctx.net.doh(host, "A");
       if (res.status === 3) {
@@ -2511,7 +2515,8 @@ function crawl(ctx) {
     (await sitemapUrls(ctx)).slice(0, limit * 2).forEach(push);
     const pages = [];
     let fetched = 0;
-    const inert = /require-trusted-types-for/i.test(((ctx.page.headers || {})["content-security-policy"] || "") + " " + (ctx.page.metaCsp || ""));
+    const sent = ctx.page.headers || {};
+    const inert = /require-trusted-types-for/i.test([sent["content-security-policy"], sent["content-security-policy-report-only"], ctx.page.metaCsp].join(" "));
     async function worker() {
       while (queue.length && fetched < limit) {
         const url = queue.shift();
@@ -2554,8 +2559,8 @@ async function crawlHeaders(ctx) {
     if (ctx.page.protocol === "https:" && !p.headers["strict-transport-security"]) {
       lacking.hsts.push(p.url);
     }
-    const ancestors = (p.headers["content-security-policy"] || "").match(/frame-ancestors([^;,]*)/i);
-    const framable = ancestors ? /(^|\s)(\*|https?:)(\s|$)/i.test(ancestors[1]) : !/^\s*(deny|sameorigin)\s*$/i.test(p.headers["x-frame-options"] || "");
+    const ancestors = p.headers["content-security-policy"] ? evaluateCsp(p.headers["content-security-policy"]).frameAncestors : null;
+    const framable = ancestors ? ancestors.some((v) => v === "*" || v === "https:" || v === "http:") : !/^\s*(deny|sameorigin)\s*$/i.test(p.headers["x-frame-options"] || "");
     if (framable) {
       lacking.framing.push(p.url);
     }
@@ -2614,7 +2619,7 @@ async function crawlContent(ctx) {
     }
     const active = p.snap.mixed.filter((m) => m.active);
     if (active.length) {
-      issues.push({ severity: "high", text: path + ": " + plural(active.length, "script or frame") + " loaded over plain HTTP", action: "Change every http:// resource address to https://." });
+      issues.push({ severity: "high", text: path + ": " + plural(active.length, "script, stylesheet or frame") + " loaded over plain HTTP", action: "Change every http:// resource address to https://." });
     }
     const serious = p.secrets.filter((s) => s.severity === "critical" || s.severity === "high");
     if (serious.length) {
@@ -4360,12 +4365,14 @@ async function collectPage(win, net, onProgress) {
 }
 var VOID_TAGS = /* @__PURE__ */ new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 var TEXT_TAGS = /* @__PURE__ */ new Set(["script", "style", "textarea", "title"]);
+var IMPLIED_END = { li: ["li"], dt: ["dt", "dd"], dd: ["dt", "dd"], option: ["option"], optgroup: ["option", "optgroup"], tr: ["td", "th", "tr"], td: ["td", "th"], th: ["td", "th"], p: ["p"] };
+var BLOCK_TAGS = /* @__PURE__ */ new Set(["address", "article", "aside", "blockquote", "div", "dl", "fieldset", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "main", "nav", "ol", "pre", "section", "table", "ul"]);
 var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 var decode = (text) => text.replace(/&(amp|lt|gt|quot|apos|#39|#x27);/gi, (m, name) => ENTITIES[name.toLowerCase()] || "'");
 function inertDocument(html, doc) {
   const out = doc.implementation.createHTMLDocument("");
   const stack = [out.body];
-  const tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+  const tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][^\s/>]*)((?:=\s*(?:"[^"]*"|'[^']*')|[^>])*)>/g;
   let made = 0;
   let m;
   while ((m = tag.exec(html)) && made < 2e4) {
@@ -4398,6 +4405,10 @@ function inertDocument(html, doc) {
       } catch (e) {
       }
     }
+    const closes = IMPLIED_END[name] || (BLOCK_TAGS.has(name) ? ["p"] : null);
+    while (closes && stack.length > 1 && closes.includes(stack[stack.length - 1].localName)) {
+      stack.pop();
+    }
     stack[stack.length - 1].appendChild(el);
     made++;
     if (TEXT_TAGS.has(name)) {
@@ -4406,7 +4417,7 @@ function inertDocument(html, doc) {
       const end = close.exec(html);
       el.textContent = html.slice(tag.lastIndex, end ? end.index : html.length);
       tag.lastIndex = end ? end.index : html.length;
-    } else if (!VOID_TAGS.has(name) && stack.length < 200) {
+    } else if (!VOID_TAGS.has(name) && !/\/\s*$/.test(m[3]) && stack.length < 500) {
       stack.push(el);
     }
   }
@@ -4481,6 +4492,7 @@ function monitor(win, durationMs, signal, onTick) {
         return new.target ? new original(...args) : original.apply(this, args);
       };
       owner[name].prototype = original.prototype;
+      Object.setPrototypeOf(owner[name], original);
       cleanup.push(() => {
         owner[name] = original;
       });
@@ -4683,9 +4695,9 @@ var JA = {
   "partial: {n}% of checks": "\u4E00\u90E8\u306E\u307F\uFF08\u5168\u9805\u76EE\u306E{n}%\uFF09",
   "{counted} checks counted, {coverage}% of the full list. {requests} requests in {seconds} s, all from this browser.": "{counted}\u9805\u76EE\u3092\u96C6\u8A08\uFF08\u5168\u4F53\u306E{coverage}%\uFF09\u3002\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u304B\u3089{requests}\u4EF6\u306E\u30EA\u30AF\u30A8\u30B9\u30C8\u3092{seconds}\u79D2\u3067\u9001\u4FE1\u3057\u307E\u3057\u305F\u3002",
   "The scan was cancelled, so this report is partial.": "\u8A3A\u65AD\u3092\u9014\u4E2D\u3067\u6B62\u3081\u305F\u305F\u3081\u3001\u3053\u306E\u30EC\u30DD\u30FC\u30C8\u306F\u4E00\u90E8\u306E\u307F\u3067\u3059\u3002",
-  "This is the outside view: DNS, email, certificates and public services. A browser cannot read another site's headers, scripts or cookies. ": "\u5916\u304B\u3089\u898B\u3048\u308B\u7BC4\u56F2\uFF08DNS\u3001\u30E1\u30FC\u30EB\u3001\u8A3C\u660E\u66F8\u3001\u516C\u958B\u30B5\u30FC\u30D3\u30B9\uFF09\u306E\u8A3A\u65AD\u3067\u3059\u3002\u30D6\u30E9\u30A6\u30B6\u304B\u3089\u306F\u5225\u30B5\u30A4\u30C8\u306E\u30D8\u30C3\u30C0\u30FC\u3001\u30B9\u30AF\u30EA\u30D7\u30C8\u3001Cookie\u3092\u8AAD\u307F\u53D6\u308C\u307E\u305B\u3093\u3002\u6B8B\u308A\u306E\u9805\u76EE\u3092\u78BA\u8A8D\u3059\u308B\u306B\u306F\u300C",
+  "This is the outside view: DNS, email, certificates and public services. A browser cannot read another site's headers, scripts or cookies. ": "\u5916\u304B\u3089\u898B\u3048\u308B\u7BC4\u56F2\uFF08DNS\u3001\u30E1\u30FC\u30EB\u3001\u8A3C\u660E\u66F8\u3001\u516C\u958B\u30B5\u30FC\u30D3\u30B9\uFF09\u306E\u8A3A\u65AD\u3067\u3059\u3002\u30D6\u30E9\u30A6\u30B6\u304B\u3089\u306F\u5225\u30B5\u30A4\u30C8\u306E\u30D8\u30C3\u30C0\u30FC\u3001\u30B9\u30AF\u30EA\u30D7\u30C8\u3001Cookie\u3092\u8AAD\u307F\u53D6\u308C\u307E\u305B\u3093\u3002",
   "Scan from inside the site": "\u30B5\u30A4\u30C8\u5185\u304B\u3089\u8A3A\u65AD\u3059\u308B",
-  " to check the rest.": "\u300D\u3092\u3054\u89A7\u304F\u3060\u3055\u3044\u3002",
+  "{link} to check the rest.": "\u6B8B\u308A\u306E\u9805\u76EE\u3092\u78BA\u8A8D\u3059\u308B\u306B\u306F\u300C{link}\u300D\u3092\u3054\u89A7\u304F\u3060\u3055\u3044\u3002",
   "This report was opened from a link. It was not produced by a scan in this browser, and the link could have been edited.": "\u3053\u306E\u30EC\u30DD\u30FC\u30C8\u306F\u5171\u6709\u30EA\u30F3\u30AF\u304B\u3089\u958B\u304B\u308C\u305F\u3082\u306E\u3067\u3059\u3002\u3053\u306E\u30D6\u30E9\u30A6\u30B6\u3067\u8A3A\u65AD\u3057\u305F\u7D50\u679C\u3067\u306F\u306A\u304F\u3001\u5185\u5BB9\u304C\u66F8\u304D\u63DB\u3048\u3089\u308C\u3066\u3044\u308B\u53EF\u80FD\u6027\u304C\u3042\u308A\u307E\u3059\u3002",
   "Sample report from a test site built to fail. It is not a scan of your site.": "\u610F\u56F3\u7684\u306B\u554F\u984C\u3092\u542B\u3081\u305F\u30C6\u30B9\u30C8\u30B5\u30A4\u30C8\u306E\u30B5\u30F3\u30D7\u30EB\u30EC\u30DD\u30FC\u30C8\u3067\u3059\u3002\u3042\u306A\u305F\u306E\u30B5\u30A4\u30C8\u306E\u8A3A\u65AD\u7D50\u679C\u3067\u306F\u3042\u308A\u307E\u305B\u3093\u3002",
   "Download PDF report": "PDF\u30EC\u30DD\u30FC\u30C8\u3092\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9",
@@ -4727,9 +4739,9 @@ var JA = {
   "DNS, email and everything readable from the page. No file probes and no public-service lookups. About 10 seconds.": "DNS\u3001\u30E1\u30FC\u30EB\u3001\u30DA\u30FC\u30B8\u304B\u3089\u8AAD\u307F\u53D6\u308C\u308B\u9805\u76EE\u3092\u8A3A\u65AD\u3002\u516C\u958B\u30D5\u30A1\u30A4\u30EB\u306E\u63A2\u7D22\u3068\u5916\u90E8\u30B5\u30FC\u30D3\u30B9\u3078\u306E\u7167\u4F1A\u306F\u884C\u3044\u307E\u305B\u3093\uFF08\u7D0410\u79D2\uFF09\u3002",
   "Adds certificate history, vulnerable-library lookup, file probes and a 20-page crawl. One to three minutes.": "\u8A3C\u660E\u66F8\u306E\u5C65\u6B74\u3001\u8106\u5F31\u306A\u30E9\u30A4\u30D6\u30E9\u30EA\u306E\u7167\u5408\u3001\u516C\u958B\u30D5\u30A1\u30A4\u30EB\u306E\u63A2\u7D22\u300120\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3092\u8FFD\u52A0\uFF081\u301C3\u5206\uFF09\u3002",
   "Adds a 200-page crawl, up to 400 subdomains and a 60-second runtime watch. Can take 15 minutes or more.": "200\u30DA\u30FC\u30B8\u306E\u30AF\u30ED\u30FC\u30EB\u3001\u6700\u5927400\u30B5\u30D6\u30C9\u30E1\u30A4\u30F3\u306E\u8ABF\u67FB\u300160\u79D2\u9593\u306E\u5B9F\u884C\u6642\u76E3\u8996\u3092\u8FFD\u52A0\uFF0815\u5206\u4EE5\u4E0A\u304B\u304B\u308B\u5834\u5408\u304C\u3042\u308A\u307E\u3059\uFF09\u3002",
-  "I own this site or have permission to test it. ": "\u3053\u306E\u30B5\u30A4\u30C8\u306E\u6240\u6709\u8005\u3001\u307E\u305F\u306F\u8A3A\u65AD\u306E\u8A31\u53EF\u3092\u5F97\u3066\u3044\u307E\u3059\u3002",
+  "I own this site or have permission to test it. ": "\u3053\u306E\u30B5\u30A4\u30C8\u306E\u6240\u6709\u8005\u3067\u3042\u308B\u304B\u3001\u8A3A\u65AD\u306E\u8A31\u53EF\u3092\u5F97\u3066\u3044\u307E\u3059\u3002",
   "On the site, lets Hotaru request a fixed list of well-known file paths (/.git/HEAD, /.env, backups). From outside, it sends one request with your cookies for that site, to test CORS. Without this it only reads what any visitor is sent.": "\u30B5\u30A4\u30C8\u4E0A\u3067\u5B9F\u884C\u3059\u308B\u3068\u3001\u4EE3\u8868\u7684\u306A\u6A5F\u5BC6\u30D1\u30B9\uFF08/.git/HEAD\u3001/.env\u3001\u30D0\u30C3\u30AF\u30A2\u30C3\u30D7\u306A\u3069\uFF09\u304C\u516C\u958B\u3055\u308C\u3066\u3044\u306A\u3044\u304B\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002\u5916\u304B\u3089\u306E\u8A3A\u65AD\u3067\u306F\u3001CORS\u3092\u8ABF\u3079\u308B\u305F\u3081\u306B\u305D\u306E\u30B5\u30A4\u30C8\u306ECookie\u3092\u4ED8\u3051\u305F\u30EA\u30AF\u30A8\u30B9\u30C8\u30921\u4EF6\u9001\u308A\u307E\u3059\u3002\u672A\u9078\u629E\u306E\u5834\u5408\u306F\u3001\u901A\u5E38\u306E\u8A2A\u554F\u8005\u306B\u9001\u3089\u308C\u308B\u7BC4\u56F2\u3060\u3051\u3092\u78BA\u8A8D\u3057\u307E\u3059\u3002",
-  "Allow lookups at public services. ": "\u5916\u90E8\u306E\u516C\u958B\u30B5\u30FC\u30D3\u30B9\u3078\u306E\u7167\u4F1A\u3092\u8A31\u53EF\u3059\u308B\u3002",
+  "Allow lookups at public services. ": "\u5916\u90E8\u306E\u516C\u958B\u30B5\u30FC\u30D3\u30B9\u3078\u306E\u7167\u4F1A\u3092\u8A31\u53EF\u3057\u307E\u3059\u3002",
   "Your browser sends the domain name to {services}. DNS questions always go to Cloudflare or Google DNS over HTTPS.": "\u30C9\u30E1\u30A4\u30F3\u540D\u3092{services}\u306B\u9001\u4FE1\u3057\u307E\u3059\u3002DNS\u306E\u554F\u3044\u5408\u308F\u305B\u306F\u5E38\u306BHTTPS\u7D4C\u7531\u3067Cloudflare\u307E\u305F\u306FGoogle\u3092\u4F7F\u7528\u3057\u307E\u3059\u3002",
   "Starting": "\u958B\u59CB\u3057\u3066\u3044\u307E\u3059",
   "Scanning {target}": "{target}\u3092\u8A3A\u65AD\u4E2D",
@@ -4947,13 +4959,13 @@ function reportNotes(doc, report, tr, { embed, banner }) {
     notes.push(bad(tr("The scan was cancelled, so this report is partial.")));
   }
   if (report.mode === "remote") {
+    const [before, after] = tr("{link} to check the rest.").split("{link}");
     notes.push(h(
       doc,
       "p",
       { class: "ht-note" },
       tr("This is the outside view: DNS, email, certificates and public services. A browser cannot read another site's headers, scripts or cookies. "),
-      embed ? null : h(doc, "a", { href: "#inside" }, tr("Scan from inside the site")),
-      embed ? null : tr(" to check the rest.")
+      ...embed ? [] : [before, h(doc, "a", { href: "#inside" }, tr("Scan from inside the site")), after]
     ));
   }
   if (tr.translated) {
@@ -5093,6 +5105,7 @@ function createScannerUi(root, { win = window, askTarget = true, embed = false, 
   const doc = win.document;
   const tr = translator(lang || doc.documentElement.lang);
   let controller = null;
+  let stopped = false;
   const show = (...nodes) => {
     root.textContent = "";
     nodes.flat().forEach((n) => n && root.appendChild(n));
@@ -5153,6 +5166,9 @@ function createScannerUi(root, { win = window, askTarget = true, embed = false, 
     }
   }
   async function run(options) {
+    if (stopped) {
+      return;
+    }
     controller = new AbortController();
     const rows = /* @__PURE__ */ new Map();
     const bar = h(doc, "span", { class: "ht-bar-fill ht-tone-glow", style: "width:2%" });
@@ -5196,17 +5212,36 @@ function createScannerUi(root, { win = window, askTarget = true, embed = false, 
       }
     };
     try {
-      showReport(await scan2({ ...options, window: win, signal: controller.signal, onEvent }), options);
+      const report = await scan2({ ...options, window: win, signal: controller.signal, onEvent });
+      if (!stopped) {
+        showReport(report, options);
+      }
     } catch (err) {
+      if (stopped) {
+        return;
+      }
       form(tr("The scan could not run: ") + (err && err.message ? err.message : String(err)), options);
     }
   }
   form();
   if (fromLink && /^#r=/.test(win.location.hash)) {
     const damaged = () => form(tr("This share link is damaged or cut short, so the report could not be opened."));
-    reportFromLink(win.location.hash).then((report) => report ? showReport(report) : damaged(), damaged);
+    reportFromLink(win.location.hash).then((report) => {
+      if (!stopped) {
+        (report ? showReport : damaged)(report);
+      }
+    }, () => {
+      if (!stopped) {
+        damaged();
+      }
+    });
   }
-  return { stop: () => controller && controller.abort(), showReport };
+  return { stop: () => {
+    stopped = true;
+    if (controller) {
+      controller.abort();
+    }
+  }, showReport };
 }
 
 // src/web/overlay.js

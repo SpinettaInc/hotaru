@@ -73,7 +73,7 @@ async function caa(ctx) {
                 actions: ['Optional: add an iodef record so authorities can report refused requests, for example: 0 iodef "mailto:security@' + apex + '".']
             });
         }
-        return pass('CAA records limit certificate issuing to ' + (issuers.filter(Boolean).join(', ') || 'nobody') + '.', { evidence });
+        return pass('CAA records limit certificate issuing to ' + (issuers.filter((i) => i && i !== ';').join(', ') || 'nobody') + '.', { evidence });
     }
     return warn('low', 'No CAA record: any certificate authority may issue a certificate for ' + apex + '.', {
         actions: [

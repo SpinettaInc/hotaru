@@ -426,6 +426,8 @@ export async function collectPage(win, net, onProgress) {
 
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const TEXT_TAGS = new Set(['script', 'style', 'textarea', 'title']);
+const IMPLIED_END = { li: ['li'], dt: ['dt', 'dd'], dd: ['dt', 'dd'], option: ['option'], optgroup: ['option', 'optgroup'], tr: ['td', 'th', 'tr'], td: ['td', 'th'], th: ['td', 'th'], p: ['p'] };
+const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'div', 'dl', 'fieldset', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'main', 'nav', 'ol', 'pre', 'section', 'table', 'ul']);
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const decode = (text) => text.replace(/&(amp|lt|gt|quot|apos|#39|#x27);/gi, (m, name) => ENTITIES[name.toLowerCase()] || "'");
 
@@ -438,7 +440,8 @@ const decode = (text) => text.replace(/&(amp|lt|gt|quot|apos|#39|#x27);/gi, (m, 
 export function inertDocument(html, doc) {
     const out = doc.implementation.createHTMLDocument('');
     const stack = [out.body];
-    const tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+    // A quote only starts a quoted span after "=", so an apostrophe in alt=don't cannot swallow the tags after it.
+    const tag = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-zA-Z][^\s/>]*)((?:=\s*(?:"[^"]*"|'[^']*')|[^>])*)>/g;
     let made = 0;
     let m;
     while ((m = tag.exec(html)) && made < 20000) {
@@ -467,6 +470,9 @@ export function inertDocument(html, doc) {
                 el.setAttribute(/^on[a-z]+$/.test(key) ? 'inert-' + key : key, value);
             } catch (e) { /* a name that is not valid for an attribute */ }
         }
+        // HTML lets these be left open: the next one closes the last, and a block element closes an open paragraph.
+        const closes = IMPLIED_END[name] || (BLOCK_TAGS.has(name) ? ['p'] : null);
+        while (closes && stack.length > 1 && closes.includes(stack[stack.length - 1].localName)) { stack.pop(); }
         stack[stack.length - 1].appendChild(el);
         made++;
         if (TEXT_TAGS.has(name)) {
@@ -475,7 +481,7 @@ export function inertDocument(html, doc) {
             const end = close.exec(html);
             el.textContent = html.slice(tag.lastIndex, end ? end.index : html.length);
             tag.lastIndex = end ? end.index : html.length;
-        } else if (!VOID_TAGS.has(name) && stack.length < 200) {
+        } else if (!VOID_TAGS.has(name) && !/\/\s*$/.test(m[3]) && stack.length < 500) {
             stack.push(el);
         }
     }

@@ -33,7 +33,9 @@ async function cookieFlags(tab) {
 /* Asks for access to this one site, which the cookies API requires. Must be the first thing the click does. */
 async function siteAccess(tab) {
     try {
-        return await chrome.permissions.request({ origins: [new URL(tab.url).origin + '/*'] });
+        // Scheme and host only: a match pattern with a port in it is refused.
+        const url = new URL(tab.url);
+        return await chrome.permissions.request({ origins: [url.protocol + '//' + url.hostname + '/*'] });
     } catch (e) {
         return false;
     }

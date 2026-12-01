@@ -179,7 +179,7 @@ test('the extension manifest grants no site access at install time', () => {
     // Site access is asked for one site at a time, on click. The cookies API does not work without it.
     assert.deepEqual(manifest.optional_host_permissions, ['https://*/*', 'http://*/*']);
     const background = fs.readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8');
-    assert.match(background, /permissions\.request\(\{ origins: \[new URL\(tab\.url\)\.origin \+ '\/\*'\] \}\)/);
+    assert.match(background, /permissions\.request\(\{ origins: \[url\.protocol \+ '\/\/' \+ url\.hostname \+ '\/\*'\] \}\)/);
     assert.ok(fs.existsSync(new URL('../extension/hotaru.js', import.meta.url)));
 });
 

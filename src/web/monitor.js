@@ -53,6 +53,8 @@ export function monitor(win, durationMs, signal, onTick) {
                 return new.target ? new original(...args) : original.apply(this, args);
             };
             owner[name].prototype = original.prototype;
+            // Statics such as WebSocket.OPEN are inherited from the original, so page code that reads them keeps working.
+            Object.setPrototypeOf(owner[name], original);
             cleanup.push(() => { owner[name] = original; });
         } catch (e) { /* frozen by the page */ }
     };

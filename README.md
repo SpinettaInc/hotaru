@@ -106,7 +106,7 @@ Two things to know. The scan runs inside the page it is scanning, so a page that
 
 ## Browser extension
 
-`extension/` is a Manifest V3 extension for Chrome and Edge. Load it with "Load unpacked" on `chrome://extensions`. A click on its button opens the Hotaru panel on the current tab. It works where a Content-Security-Policy blocks the bookmarklet, and it reads the flags of every cookie, including HttpOnly ones that page scripts cannot see. It asks for the active tab only, and passes cookie names and flags to the scan, never values.
+`extension/` is a Manifest V3 extension for Chrome and Edge. Load it with "Load unpacked" on `chrome://extensions`. A click on its button opens the Hotaru panel on the current tab. It works where a Content-Security-Policy blocks the bookmarklet, and it reads the flags of every cookie, including HttpOnly ones that page scripts cannot see. Nothing is granted at install time. The first click on a site makes the browser ask whether Hotaru may access that site, which reading cookie flags requires; if you say no, the scan runs without them. Cookie names and flags are passed to the scan, never values.
 
 It has unit tests, but nobody has loaded it into a browser yet. [extension/README.md](extension/README.md) has the checklist to work through first.
 
@@ -124,7 +124,7 @@ Grades: A+ from 95, A from 85, B from 70, C from 55, D from 40, F below. The cod
 ## What leaves the browser
 
 - **To the Hotaru site:** nothing about your scan. The page only asks it for its own files, for example the scanner code when you press "Copy the scanner code".
-- **To the scanned site:** GET requests for its pages, scripts, `sitemap.xml` and `security.txt`. From outside, the permission box adds one request that carries your cookies for that site, to test whether it lets other origins read logged-in responses. With `authorized: true` (the permission box) and Hotaru running on the site, also the fixed list of paths in `src/core/checks/exposure.js`, up to six of the site's own asset folders, its own source maps, and, when the page looks like WordPress or Drupal, a few of that system's well-known addresses (`/wp-json/wp/v2/users`, `/xmlrpc.php`, `/readme.html`, `/core/CHANGELOG.txt`, `/core/install.php`), three at a time with a pause between. The quick profile never probes. Responses are matched against a signature and discarded. Hotaru does not submit forms, log in, or send attack payloads, and the crawler sends no cookies unless you pass `crawlAsUser: true`, and skips links that look like they change state (logout, delete, add to cart).
+- **To the scanned site:** GET requests for its pages, scripts, `sitemap.xml` and `security.txt`. From outside, the permission box adds one request that carries your cookies for that site, to test whether it lets other origins read logged-in responses. With `authorized: true` (the permission box) and Hotaru running on the site, also the fixed list of paths in `src/core/checks/exposure.js`, up to six of the site's own asset folders, its own source maps, and, when the page looks like WordPress or Drupal, a few of that system's well-known addresses (`/wp-json/wp/v2/users`, `/xmlrpc.php`, `/readme.html`, `/core/CHANGELOG.txt`, `/CHANGELOG.txt`, `/core/install.php`). The file paths are asked for three at a time with a pause between, the rest one at a time. The quick profile never probes. Responses are matched against a signature and discarded. Hotaru does not submit forms, log in, or send attack payloads, and the crawler sends no cookies unless you pass `crawlAsUser: true`, and skips links that look like they change state (logout, delete, add to cart).
 - **To public services:** DNS questions to Cloudflare or Google over HTTPS. With lookups allowed, the domain name goes to Mozilla HTTP Observatory, Cert Spotter and RDAP (rdap.org and the domain's registry), and the retire.js list is downloaded from GitHub. Pass `external: false` to skip these.
 - **About visitors:** nothing. Form values and cookie values are never read. Storage values are matched against token patterns in memory and only the key name and the kind of token are kept. The page address is reported without its query string. Keys found in source are masked in the report.
 
@@ -145,7 +145,7 @@ Grades: A+ from 95, A from 85, B from 70, C from 55, D from 40, F below. The cod
 ```js
 const report = await Hotaru.scan({
     target: 'example.com',      // omit to scan the current page
-    profile: 'standard',        // quick | standard | deep
+    profile: 'standard',        // quick | standard | deep. quick never probes or asks public services, whatever the two flags below say
     authorized: false,          // true: you may test this site. Enables file probes (inside view) and the CORS test with cookies (outside view)
     external: true,             // false forbids third-party lookups
     signal: controller.signal,  // AbortSignal to stop

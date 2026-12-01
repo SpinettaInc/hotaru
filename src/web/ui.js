@@ -147,9 +147,11 @@ function reportNotes(doc, report, tr, { embed, banner }) {
     if (s.capped) { notes.push(bad(tr(s.capReason))); }
     if (report.cancelled) { notes.push(bad(tr('The scan was cancelled, so this report is partial.'))); }
     if (report.mode === 'remote') {
+        // The link sits where {link} is, which is a different place in each language.
+        const [before, after] = tr('{link} to check the rest.').split('{link}');
         notes.push(h(doc, 'p', { class: 'ht-note' },
             tr('This is the outside view: DNS, email, certificates and public services. A browser cannot read another site\'s headers, scripts or cookies. '),
-            embed ? null : h(doc, 'a', { href: '#inside' }, tr('Scan from inside the site')), embed ? null : tr(' to check the rest.')));
+            ...(embed ? [] : [before, h(doc, 'a', { href: '#inside' }, tr('Scan from inside the site')), after])));
     }
     if (tr.translated) { notes.push(h(doc, 'p', { class: 'ht-muted' }, tr('Findings and fix steps are in English.'))); }
     return notes;
@@ -261,6 +263,7 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
     const doc = win.document;
     const tr = translator(lang || doc.documentElement.lang);
     let controller = null;
+    let stopped = false;
 
     const show = (...nodes) => {
         root.textContent = '';
@@ -318,6 +321,7 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
     }
 
     async function run(options) {
+        if (stopped) { return; }
         controller = new AbortController();
         const rows = new Map();
         const bar = h(doc, 'span', { class: 'ht-bar-fill ht-tone-glow', style: 'width:2%' });
@@ -351,8 +355,10 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
             }
         };
         try {
-            showReport(await scan({ ...options, window: win, signal: controller.signal, onEvent }), options);
+            const report = await scan({ ...options, window: win, signal: controller.signal, onEvent });
+            if (!stopped) { showReport(report, options); }
         } catch (err) {
+            if (stopped) { return; }
             form(tr('The scan could not run: ') + (err && err.message ? err.message : String(err)), options);
         }
     }
@@ -360,7 +366,8 @@ export function createScannerUi(root, { win = window, askTarget = true, embed = 
     form();
     if (fromLink && /^#r=/.test(win.location.hash)) {
         const damaged = () => form(tr('This share link is damaged or cut short, so the report could not be opened.'));
-        reportFromLink(win.location.hash).then((report) => (report ? showReport(report) : damaged()), damaged);
+        reportFromLink(win.location.hash).then((report) => { if (!stopped) { (report ? showReport : damaged)(report); } }, () => { if (!stopped) { damaged(); } });
     }
-    return { stop: () => controller && controller.abort(), showReport };
+    // stop() is final: the caller is about to put something else in `root`, so nothing more is drawn there.
+    return { stop: () => { stopped = true; if (controller) { controller.abort(); } }, showReport };
 }

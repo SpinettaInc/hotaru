@@ -2,7 +2,7 @@
 // whether it changed, and whether any of it looks hostile.
 
 import { pass, warn, fail, info } from '../result.js';
-import { plural, truncate, unique, siteOf, redactUrlSecrets } from '../util.js';
+import { plural, truncate, unique, siteOf, redactUrlSecrets, isIp } from '../util.js';
 import { analyzeScript, SUSPICIOUS_AT, MALICIOUS_AT, OFFLINE_ADVISORIES, libsFromUrl, libsFromRetire, advisoriesFromRetire, vulnerableLibs, findSinks, iocMatch } from '../scripts.js';
 
 const RETIRE_URL = 'https://raw.githubusercontent.com/RetireJS/retire.js/master/repository/jsrepository-v4.json';
@@ -75,7 +75,7 @@ async function behaviour(ctx) {
             await new Promise((resolve) => setTimeout(resolve, 0));
         }
     }
-    const note = unread ? [plural(unread, 'third-party script') + ' could not be read across origins. The host names were still checked.'] : [];
+    const note = unread ? [plural(unread, 'external script') + ' could not be read. The host names were still checked.'] : [];
     if (!flagged.length) {
         return pass('No known-bad domains or hostile code patterns in ' + plural(scripts.length, 'script') + '.', { evidence: note });
     }
@@ -173,6 +173,8 @@ async function deadHosts(ctx) {
     const dead = [];
     const listed = hosts.filter((h) => iocMatch(h));
     await Promise.all(hosts.slice(0, 80).map(async (host) => {
+        // An IP address is not a name that can expire.
+        if (isIp(host)) { return; }
         try {
             const res = await ctx.net.doh(host, 'A');
             if (res.status === 3) { dead.push(host); }

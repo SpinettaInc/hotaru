@@ -164,7 +164,8 @@ async function referrer(ctx) {
         return warn('low', 'No Referrer-Policy. Current browsers default to a safe value, older ones send the full URL to other sites.', { actions: ['Send Referrer-Policy: strict-origin-when-cross-origin (or no-referrer).'], refs: ref });
     }
     if (policy === 'unsafe-url' || policy === 'no-referrer-when-downgrade' || policy === 'origin-when-cross-origin') {
-        return warn(policy === 'origin-when-cross-origin' ? 'low' : 'medium', 'Referrer-Policy "' + policy + '" sends full page URLs, including any tokens in them, to other sites.', { evidence: ['Referrer-Policy: ' + policy], actions: ['Change it to strict-origin-when-cross-origin or no-referrer.'], refs: ref });
+        const origin = policy === 'origin-when-cross-origin';
+        return warn(origin ? 'low' : 'medium', origin ? 'Referrer-Policy "origin-when-cross-origin" still sends the site\'s address to plain HTTP pages.' : 'Referrer-Policy "' + policy + '" sends full page URLs, including any tokens in them, to other sites.', { evidence: ['Referrer-Policy: ' + policy], actions: ['Change it to strict-origin-when-cross-origin or no-referrer.'], refs: ref });
     }
     return pass('Referrer-Policy is ' + policy + '.');
 }

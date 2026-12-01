@@ -166,7 +166,7 @@ async function surface(ctx) {
 }
 
 export const contentChecks = [
-    { id: 'content.cookies', category: 'content', title: 'Cookies readable by scripts', weight: 4, needs: ['page'], run: cookies },
+    { id: 'content.cookies', category: 'content', title: 'Cookie flags', weight: 4, needs: ['page'], run: cookies },
     { id: 'content.storage', category: 'content', title: 'Tokens in web storage', weight: 3, needs: ['page'], run: storage },
     { id: 'exposure.secrets', category: 'exposure', title: 'Keys and secrets in page source', weight: 6, needs: ['page'], run: sourceSecrets },
     { id: 'content.mixed', category: 'content', title: 'Mixed content', weight: 3, needs: ['page'], run: mixed },

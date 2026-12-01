@@ -301,3 +301,32 @@ test('page reading: script types, and a page whose parser is refused', async () 
         assert.deepEqual(snap.links, ['https://shop.example/about.html']);
     }
 });
+
+test('page reading without the parser: loose quotes, tags left open, and deep pages', async () => {
+    const { inertDocument } = await import('../src/web/collect.js');
+    const read = (html) => snapshotDocument(inertDocument(html, new JSDOM('').window.document), 'https://shop.example/');
+    // An apostrophe in an unquoted value must not swallow the script after it.
+    const loose = read('<img alt=don\'t src="/a.png"><script src="https://cdn.example.net/x.js"></script><p>it\'s ok</p>');
+    assert.deepEqual(loose.scripts.map((s) => s.src), ['https://cdn.example.net/x.js']);
+    // 600 list items and paragraphs left open, then a login form: its fields still belong to it.
+    const deep = read('<ul>' + '<li>item'.repeat(600) + '</ul>' + '<p>text'.repeat(600) + '<form action="http://pay.example/login"><input type="password" name="pw"></form><svg><path d="M0 0"/><circle r="1"/></svg><a href="/next.html">Next</a>');
+    assert.equal(deep.forms.length, 1);
+    assert.ok(deep.forms[0].password && deep.forms[0].insecure);
+    assert.deepEqual(deep.links, ['https://shop.example/next.html']);
+});
+
+test('the runtime watch leaves WebSocket constants in place', async () => {
+    const { monitor } = await import('../src/web/monitor.js');
+    const win = new JSDOM('<p>x</p>', { url: 'https://shop.example/', pretendToBeVisual: true }).window;
+    assert.equal(win.WebSocket.OPEN, 1);
+    const original = win.WebSocket;
+    const stop = new AbortController();
+    const watching = monitor(win, 5000, stop.signal, () => {});
+    // While the watch runs, page code that compares readyState with WebSocket.OPEN must keep working.
+    assert.notEqual(win.WebSocket, original);
+    assert.equal(win.WebSocket.OPEN, 1);
+    assert.equal(win.WebSocket.CLOSED, 3);
+    stop.abort();
+    await watching.catch(() => {});
+    assert.equal(win.WebSocket, original);
+});

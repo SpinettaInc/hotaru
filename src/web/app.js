@@ -32,7 +32,9 @@ $('copy-console').addEventListener('click', async () => {
     const hint = $('copy-console-hint');
     hint.textContent = 'Preparing';
     try {
-        const code = await (await fetch(scriptUrl)).text();
+        const res = await fetch(scriptUrl);
+        if (!res.ok) { throw new Error('HTTP ' + res.status); }
+        const code = await res.text();
         await copy(code + '\n;Hotaru.open();', hint, 'Copied. Paste it into the console of the site you want to scan.');
     } catch (e) {
         hint.textContent = 'Could not read the scanner file: ' + e.message;
@@ -43,4 +45,8 @@ $('copy-console').addEventListener('click', async () => {
 const integrity = document.documentElement.getAttribute('data-sri') || '';
 const tag = '<script src="' + scriptUrl + '"' + (integrity ? ' integrity="' + integrity + '" crossorigin="anonymous"' : '') + ' data-hotaru="open"></script>';
 $('tag-code').textContent = tag;
-$('copy-tag').addEventListener('click', (event) => copy(tag, event.target, 'Copied'));
+$('copy-tag').addEventListener('click', async (event) => {
+    const button = event.target;
+    await copy(tag, button, 'Copied');
+    setTimeout(() => { button.textContent = 'Copy'; }, 2400);
+});

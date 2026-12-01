@@ -46,7 +46,9 @@ function crawl(ctx) {
         const pages = [];
         let fetched = 0;
         // A page that enforces Trusted Types refuses the browser's HTML parser, and reports each try to the site's owner.
-        const inert = /require-trusted-types-for/i.test(((ctx.page.headers || {})['content-security-policy'] || '') + ' ' + (ctx.page.metaCsp || ''));
+        const sent = ctx.page.headers || {};
+        // Report-only counts too: the parser would work there, but each use sends a report.
+        const inert = /require-trusted-types-for/i.test([sent['content-security-policy'], sent['content-security-policy-report-only'], ctx.page.metaCsp].join(' '));
         async function worker() {
             while (queue.length && fetched < limit) {
                 const url = queue.shift();
@@ -85,8 +87,8 @@ async function crawlHeaders(ctx) {
         }
         if (ctx.page.protocol === 'https:' && !p.headers['strict-transport-security']) { lacking.hsts.push(p.url); }
         // Only the response header counts: browsers ignore frame-ancestors in a meta tag.
-        const ancestors = (p.headers['content-security-policy'] || '').match(/frame-ancestors([^;,]*)/i);
-        const framable = ancestors ? /(^|\s)(\*|https?:)(\s|$)/i.test(ancestors[1]) : !/^\s*(deny|sameorigin)\s*$/i.test(p.headers['x-frame-options'] || '');
+        const ancestors = p.headers['content-security-policy'] ? evaluateCsp(p.headers['content-security-policy']).frameAncestors : null;
+        const framable = ancestors ? ancestors.some((v) => v === '*' || v === 'https:' || v === 'http:') : !/^\s*(deny|sameorigin)\s*$/i.test(p.headers['x-frame-options'] || '');
         if (framable) { lacking.framing.push(p.url); }
     }
     const issues = [];
@@ -125,7 +127,7 @@ async function crawlContent(ctx) {
             if (f.crossSite && (f.password || f.card)) { issues.push({ severity: 'medium', text: path + ': a login or payment form posts to ' + f.actionHost, action: 'Confirm each cross-site form target is your own login or payment provider.' }); }
         }
         const active = p.snap.mixed.filter((m) => m.active);
-        if (active.length) { issues.push({ severity: 'high', text: path + ': ' + plural(active.length, 'script or frame') + ' loaded over plain HTTP', action: 'Change every http:// resource address to https://.' }); }
+        if (active.length) { issues.push({ severity: 'high', text: path + ': ' + plural(active.length, 'script, stylesheet or frame') + ' loaded over plain HTTP', action: 'Change every http:// resource address to https://.' }); }
         const serious = p.secrets.filter((s) => s.severity === 'critical' || s.severity === 'high');
         if (serious.length) { issues.push({ severity: serious.some((s) => s.severity === 'critical') ? 'critical' : 'high', text: path + ': ' + serious[0].kind + ' in the page source (' + serious[0].masked + ')', action: 'Revoke and reissue every key found in page source, then move the calls that need it to the server.' }); }
     }

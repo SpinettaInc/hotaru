@@ -15,9 +15,9 @@
   "crawl"
  ],
  "cancelled": false,
- "startedAt": "2026-12-01T05:31:57.305Z",
- "finishedAt": "2026-12-01T05:31:58.970Z",
- "durationMs": 1665,
+ "startedAt": "2026-12-01T05:45:36.503Z",
+ "finishedAt": "2026-12-01T05:45:38.160Z",
+ "durationMs": 1657,
  "requests": 45,
  "results": [
   {
@@ -131,7 +131,7 @@
    "refs": [
     "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy"
    ],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "headers.permissions",
@@ -149,7 +149,7 @@
    "refs": [
     "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy"
    ],
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "headers.isolation",
@@ -318,11 +318,11 @@
    "severity": "info",
    "summary": "No known-bad domains or hostile code patterns in 5 scripts.",
    "evidence": [
-    "1 third-party script could not be read across origins. The host names were still checked."
+    "1 external script could not be read. The host names were still checked."
    ],
    "actions": [],
    "refs": [],
-   "durationMs": 16
+   "durationMs": 15
   },
   {
    "id": "scripts.hosts",
@@ -417,7 +417,7 @@
     "https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html"
    ],
    "score": 0.6,
-   "durationMs": 0
+   "durationMs": 1
   },
   {
    "id": "scripts.drift",
@@ -433,7 +433,7 @@
    "refs": [],
    "data": {
     "baseline": {
-     "when": "2026-12-01T05:31:57.326Z",
+     "when": "2026-12-01T05:45:36.523Z",
      "scripts": {
       "https://code.jquery.com/jquery-1.12.4.min.js": "668b046d12db350ccba6728890476b3efee53b2f42dbb84743e5e9f1ae0cc404",
       "http://weak-shop.test/app.js": "bc96195a55c63e92413b8ee7d4a439fa2fe479de4446a6528636a652499259e2",
@@ -453,7 +453,7 @@
   {
    "id": "content.cookies",
    "category": "content",
-   "title": "Cookies readable by scripts",
+   "title": "Cookie flags",
    "weight": 4,
    "long": false,
    "status": "warn",
@@ -469,7 +469,7 @@
    "refs": [
     "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#security"
    ],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "content.storage",
@@ -646,7 +646,7 @@
      "/.env"
     ]
    },
-   "durationMs": 1636
+   "durationMs": 1630
   },
   {
    "id": "exposure.listing",
@@ -660,7 +660,7 @@
    "evidence": [],
    "actions": [],
    "refs": [],
-   "durationMs": 1
+   "durationMs": 0
   },
   {
    "id": "exposure.sourcemaps",
@@ -679,7 +679,7 @@
     "This is low risk on its own, but search the original source for secrets and internal URLs."
    ],
    "refs": [],
-   "durationMs": 134
+   "durationMs": 127
   },
   {
    "id": "exposure.securitytxt",
@@ -699,7 +699,7 @@
    "refs": [
     "https://securitytxt.org/"
    ],
-   "durationMs": 17
+   "durationMs": 11
   },
   {
    "id": "email.spf",
@@ -931,7 +931,7 @@
     "pages": 2,
     "queued": 0
    },
-   "durationMs": 422
+   "durationMs": 419
   },
   {
    "id": "content.crawl",
@@ -960,7 +960,7 @@
     ],
     "newHosts": []
    },
-   "durationMs": 420
+   "durationMs": 417
   },
   {
    "id": "runtime.monitor",
