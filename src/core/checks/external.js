@@ -11,7 +11,7 @@ const CERTSPOTTER = 'https://api.certspotter.com/v1/issuances?include_subdomains
 export const EXTERNAL_SERVICES = [
     { name: 'Mozilla HTTP Observatory', host: 'observatory-api.mdn.mozilla.net', sends: 'the host name', why: 'header grades when scanning from outside' },
     { name: 'Cert Spotter (SSLMate)', host: 'api.certspotter.com', sends: 'the domain name', why: 'certificate history and subdomain names' },
-    { name: 'RDAP (rdap.org and the domain registry)', host: 'rdap.org', sends: 'the domain name', why: 'registration expiry date and transfer lock' },
+    { name: 'RDAP', host: 'rdap.org', sends: 'the domain name', why: 'registration expiry date and transfer lock. rdap.org passes the question on to the registry of the domain' },
     { name: 'retire.js database (GitHub)', host: 'raw.githubusercontent.com', sends: 'nothing about the site', why: 'the list of vulnerable JavaScript library versions' }
 ];
 

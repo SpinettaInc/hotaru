@@ -109,7 +109,7 @@ function evaluateOne(header) {
         strict,
         trustedTypes: directives.has('require-trusted-types-for'),
         upgrades: directives.has('upgrade-insecure-requests'),
-        frameAncestors: directives.get('frame-ancestors') || null
+        frameAncestors: directives.has('frame-ancestors') ? lower(directives.get('frame-ancestors')) : null
     };
 }
 

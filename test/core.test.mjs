@@ -323,3 +323,8 @@ test('engine: a check cut off by cancel is not used, the solo check keeps its re
     const solo = await runChecks([{ id: 'watch', category: 'dns', title: 'watch', solo: true, run: async () => { second.abort(); return warn('medium', 'Seen before the stop.'); } }], { caps: new Set(), signal: second.signal });
     assert.equal(solo[0].status, 'warn');
 });
+
+test('CSP: frame-ancestors is read whatever its letter case', () => {
+    assert.deepEqual(evaluateCsp('frame-ancestors HTTPS:').frameAncestors, ['https:']);
+    assert.deepEqual(evaluateCsp("frame-ancestors HTTPS:, frame-ancestors 'NONE'").frameAncestors, ["'none'"]);
+});

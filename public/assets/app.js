@@ -40,7 +40,17 @@
   $("tag-code").textContent = tag;
   $("copy-tag").addEventListener("click", async (event) => {
     const button = event.target;
-    await copy(tag, button, "Copied");
+    try {
+      await navigator.clipboard.writeText(tag);
+      button.textContent = "Copied";
+    } catch (e) {
+      const range = document.createRange();
+      range.selectNodeContents($("tag-code"));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.textContent = "Selected. Press Ctrl+C";
+    }
     setTimeout(() => {
       button.textContent = "Copy";
     }, 2400);

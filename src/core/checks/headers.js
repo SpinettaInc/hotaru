@@ -187,7 +187,7 @@ async function isolation(ctx) {
     const corp = header(ctx, 'cross-origin-resource-policy');
     const coep = header(ctx, 'cross-origin-embedder-policy');
     const evidence = [['Cross-Origin-Opener-Policy', coop], ['Cross-Origin-Resource-Policy', corp], ['Cross-Origin-Embedder-Policy', coep]].map(([k, v]) => k + ': ' + (v || '(not set)'));
-    if (coop && /same-origin/i.test(coop)) { return pass('Cross-Origin-Opener-Policy separates this page from windows it opens or is opened by.', { evidence }); }
+    if (coop && /same-origin/i.test(coop)) { return pass('Cross-Origin-Opener-Policy (' + coop.trim().toLowerCase() + ') keeps pages from other origins from holding a handle to this window.', { evidence }); }
     return warn('low', 'No Cross-Origin-Opener-Policy. Pages that open this one keep a handle to its window.', {
         evidence,
         actions: ['Send Cross-Origin-Opener-Policy: same-origin (use same-origin-allow-popups if you rely on OAuth or payment pop-ups).', 'Send Cross-Origin-Resource-Policy: same-origin on private resources.'],

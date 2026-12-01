@@ -16,7 +16,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 6 0 obj
-<< /Title (Hotaru security report: weak-shop.test) /Author (Hotaru) /Subject (Website security scan of http://weak-shop.test:43311/) /Producer (Hotaru) /CreationDate (D:20261201061213Z) >>
+<< /Title (Hotaru security report: weak-shop.test) /Author (Hotaru) /Subject (Website security scan of http://weak-shop.test:38273/) /Producer (Hotaru) /CreationDate (D:20261201061959Z) >>
 endobj
 7 0 obj
 << /Length 10407 >>
@@ -311,7 +311,7 @@ BT 0.08 0.09 0.15 rg 1 0 0 1 56 715.29 Tm /F2 11.5 Tf (Risky code patterns) Tj E
 BT 0.18 0.21 0.28 rg 1 0 0 1 56 699.5 Tm /F1 9.5 Tf (2 places in first-party code where data an attacker controls may reach a dangerous function. These are leads for) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 56 685.73 Tm /F1 9.5 Tf (code review, not confirmed bugs.) Tj ET
 0.96 0.97 0.98 rg 61 672.74 m 534.28 672.74 l 537.04 672.74 539.28 670.5 539.28 667.74 c 539.28 642.74 l 539.28 639.98 537.04 637.74 534.28 637.74 c 61 637.74 l 58.24 637.74 56 639.98 56 642.74 c 56 667.74 l 56 670.5 58.24 672.74 61 672.74 c h f
-BT 0.42 0.45 0.54 rg 1 0 0 1 68 657.74 Tm /F3 7.5 Tf (Handles postMessage events without checking where they come from: http://weak-shop.test:43311/app.js) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 68 657.74 Tm /F3 7.5 Tf (Handles postMessage events without checking where they come from: http://weak-shop.test:38273/app.js) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 68 647.24 Tm /F3 7.5 Tf (Writes part of the URL into the page as HTML \(possible DOM XSS\): inline script #1) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 56 621.74 Tm /F2 7 Tf (WHAT TO DO) Tj ET
 BT 0.64 0.67 0.74 rg 1 0 0 1 58 606.95 Tm /F2 8.5 Tf (1) Tj ET
@@ -506,7 +506,7 @@ BT 0.08 0.09 0.15 rg 1 0 0 1 56 511.19 Tm /F2 11.5 Tf (Keys and secrets in page 
 BT 0.18 0.21 0.28 rg 1 0 0 1 56 495.4 Tm /F1 9.5 Tf (1 secret key is published in code that every visitor downloads.) Tj ET
 0.96 0.97 0.98 rg 61 482.42 m 534.28 482.42 l 537.04 482.42 539.28 480.18 539.28 477.42 c 539.28 452.42 l 539.28 449.65 537.04 447.42 534.28 447.42 c 61 447.42 l 58.24 447.42 56 449.65 56 452.42 c 56 477.42 l 56 480.18 58.24 482.42 61 482.42 c h f
 BT 0.42 0.45 0.54 rg 1 0 0 1 68 467.42 Tm /F3 7.5 Tf (Stripe secret key in page HTML: sk_l... \(38 characters\)) Tj ET
-BT 0.42 0.45 0.54 rg 1 0 0 1 68 456.92 Tm /F3 7.5 Tf (JSON Web Token in http://weak-shop.test:43311/app.js: eyJh... \(67 characters\)) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 68 456.92 Tm /F3 7.5 Tf (JSON Web Token in http://weak-shop.test:38273/app.js: eyJh... \(67 characters\)) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 56 431.42 Tm /F2 7 Tf (WHAT TO DO) Tj ET
 BT 0.64 0.67 0.74 rg 1 0 0 1 58 416.62 Tm /F2 8.5 Tf (1) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 72 416.62 Tm /F1 9.5 Tf (Treat every key that reached a browser as public: revoke and reissue it.) Tj ET
@@ -554,7 +554,7 @@ BT 0.23 0.44 0.83 rg 1 0 0 1 68 770.29 Tm /F2 7 Tf (WARNING  /  LOW) Tj ET
 BT 0.08 0.09 0.15 rg 1 0 0 1 56 752.89 Tm /F2 11.5 Tf (Source maps) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 56 737.1 Tm /F1 9.5 Tf (1 source map is public. Anyone can read your original, commented source code.) Tj ET
 0.96 0.97 0.98 rg 61 724.12 m 534.28 724.12 l 537.04 724.12 539.28 721.88 539.28 719.12 c 539.28 704.62 l 539.28 701.85 537.04 699.62 534.28 699.62 c 61 699.62 l 58.24 699.62 56 701.85 56 704.62 c 56 719.12 l 56 721.88 58.24 724.12 61 724.12 c h f
-BT 0.42 0.45 0.54 rg 1 0 0 1 68 709.12 Tm /F3 7.5 Tf (http://weak-shop.test:43311/app.js.map) Tj ET
+BT 0.42 0.45 0.54 rg 1 0 0 1 68 709.12 Tm /F3 7.5 Tf (http://weak-shop.test:38273/app.js.map) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 56 683.62 Tm /F2 7 Tf (WHAT TO DO) Tj ET
 BT 0.64 0.67 0.74 rg 1 0 0 1 58 668.83 Tm /F2 8.5 Tf (1) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 72 668.83 Tm /F1 9.5 Tf (Stop deploying .map files, or upload them only to your error tracker.) Tj ET
@@ -643,7 +643,7 @@ BT 0.78 0.47 0 rg 1 0 0 1 361.28 283.82 Tm /F1 8 Tf (third) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 283.82 Tm /F1 8 Tf (no) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 283.82 Tm /F3 7 Tf (668b046d12db350c) Tj ET
 0.96 0.97 0.98 RG 0.5 w 56 278.32 m 539.28 278.32 l S
-BT 0.18 0.21 0.28 rg 1 0 0 1 56 269.32 Tm /F3 7 Tf (http://weak-shop.test:43311/app.js) Tj ET
+BT 0.18 0.21 0.28 rg 1 0 0 1 56 269.32 Tm /F3 7 Tf (http://weak-shop.test:38273/app.js) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 361.28 269.32 Tm /F1 8 Tf (first) Tj ET
 BT 0.18 0.21 0.28 rg 1 0 0 1 407.28 269.32 Tm /F1 8 Tf (no) Tj ET
 BT 0.42 0.45 0.54 rg 1 0 0 1 447.28 269.32 Tm /F3 7 Tf (bc96195a55c63e92) Tj ET

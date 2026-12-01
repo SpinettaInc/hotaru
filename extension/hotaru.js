@@ -1060,7 +1060,7 @@
       strict,
       trustedTypes: directives.has("require-trusted-types-for"),
       upgrades: directives.has("upgrade-insecure-requests"),
-      frameAncestors: directives.get("frame-ancestors") || null
+      frameAncestors: directives.has("frame-ancestors") ? lower(directives.get("frame-ancestors")) : null
     };
   }
   var SCRIPT_WEAKNESS = /* @__PURE__ */ new Set(["unsafe-inline", "unsafe-eval", "wildcard", "broad", "bypass", "attr-inline"]);
@@ -1300,7 +1300,7 @@
     const coep = header(ctx, "cross-origin-embedder-policy");
     const evidence = [["Cross-Origin-Opener-Policy", coop], ["Cross-Origin-Resource-Policy", corp], ["Cross-Origin-Embedder-Policy", coep]].map(([k, v]) => k + ": " + (v || "(not set)"));
     if (coop && /same-origin/i.test(coop)) {
-      return pass("Cross-Origin-Opener-Policy separates this page from windows it opens or is opened by.", { evidence });
+      return pass("Cross-Origin-Opener-Policy (" + coop.trim().toLowerCase() + ") keeps pages from other origins from holding a handle to this window.", { evidence });
     }
     return warn("low", "No Cross-Origin-Opener-Policy. Pages that open this one keep a handle to its window.", {
       evidence,
@@ -2197,7 +2197,7 @@
     }
     const evidence = [].concat(added.map((s) => "New script: " + truncate(s, 100))).concat(changed.map((s) => "Content changed: " + truncate(s, 100))).concat(removed.map((s) => "Removed script: " + truncate(s, 100))).concat(headers.map((h2) => "Header changed: " + h2 + (now.headers[h2] ? "" : " (now missing)")));
     const lostHeader = headers.some((h2) => !now.headers[h2]);
-    return warn(lostHeader ? "medium" : "low", plural(total, "change") + since + ". Scripts: " + added.length + " new, " + changed.length + " changed, " + removed.length + " removed. " + (readable ? "Headers: " + headers.length + " changed." : "The headers could not be read this time."), {
+    return warn(lostHeader ? "medium" : "low", plural(total, "change") + since + ". Scripts: " + added.length + " new, " + changed.length + " changed, " + removed.length + " removed. " + (compared ? "Headers: " + headers.length + " changed." : readable ? "The headers could not be compared." : "The headers could not be read this time."), {
       evidence: evidence.slice(0, 20),
       actions: ["Match each change to a release or a marketing request you know about.", "Investigate anything nobody asked for. Unexpected script changes are how skimmers arrive.", "PCI DSS 11.6.1 asks for this comparison at least weekly on payment pages."],
       refs: [REF_PCI],
@@ -2412,7 +2412,7 @@
   var EXTERNAL_SERVICES = [
     { name: "Mozilla HTTP Observatory", host: "observatory-api.mdn.mozilla.net", sends: "the host name", why: "header grades when scanning from outside" },
     { name: "Cert Spotter (SSLMate)", host: "api.certspotter.com", sends: "the domain name", why: "certificate history and subdomain names" },
-    { name: "RDAP (rdap.org and the domain registry)", host: "rdap.org", sends: "the domain name", why: "registration expiry date and transfer lock" },
+    { name: "RDAP", host: "rdap.org", sends: "the domain name", why: "registration expiry date and transfer lock. rdap.org passes the question on to the registry of the domain" },
     { name: "retire.js database (GitHub)", host: "raw.githubusercontent.com", sends: "nothing about the site", why: "the list of vulnerable JavaScript library versions" }
   ];
   async function loadCertificates(ctx) {

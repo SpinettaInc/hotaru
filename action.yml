@@ -14,7 +14,7 @@ inputs:
     description: Set to true when you may test this site. Enables the file probes.
     default: 'false'
   external:
-    description: Set to true to allow lookups at public services (Mozilla Observatory, Cert Spotter, RDAP).
+    description: Set to true to allow lookups at public services (Mozilla Observatory, Cert Spotter, RDAP) and the download of the retire.js list from GitHub.
     default: 'false'
   min-score:
     description: Fail when the score is lower than this.

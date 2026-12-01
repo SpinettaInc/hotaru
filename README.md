@@ -17,7 +17,7 @@ Hotaru.downloadPdf(report);                             // built in the browser
 
 ## Why the scan runs in the browser
 
-A hosted scanner pays for every scan with its own CPU, bandwidth and IP reputation. Hotaru moves all of that to the person who wants the result. The server hands out one JavaScript file (about 280 KB, or 190 KB as `hotaru.min.js`) and takes no part in the scan, so a deep scan that crawls 200 pages for fifteen minutes costs the host nothing.
+A hosted scanner pays for every scan with its own CPU, bandwidth and IP reputation. Hotaru moves all of that to the person who wants the result. The server hands out one JavaScript file (about 285 KB, or 195 KB as `hotaru.min.js`) and takes no part in the scan, so a deep scan that crawls 200 pages for fifteen minutes costs the host nothing.
 
 The price is the browser's same-origin policy. A page can read response headers, cookies and script sources only for its own site. Hotaru therefore has two views:
 
@@ -80,7 +80,7 @@ node scripts/ci-scan.mjs https://staging.example.com \
     --json report.json --sarif report.sarif --pdf report.pdf
 ```
 
-The command opens the address in headless Chrome, runs the scan inside the page and exits with 1 when the score or the findings are worse than you allow, or with 2 when the arguments are wrong or the scan could not run. `--csv` writes the spreadsheet export. It needs Node 22 and Chrome or Chromium; set `CHROME_BIN` if Chrome is not in a usual place. `--timeout` is the number of seconds to wait for the scan (900 by default); raise it for the deep profile.
+The command opens the address in headless Chrome, runs the scan inside the page and exits with 1 when the score or the findings are worse than you allow, or with 2 when the arguments are wrong or the scan could not run. `--csv` writes the spreadsheet export. The command loads `public/hotaru.js`, so run `npm run build` first if you changed anything under `src/`. It needs Node 22 and Chrome or Chromium; set `CHROME_BIN` if Chrome is not in a usual place. `--timeout` is the number of seconds to wait for the scan (900 by default); raise it for the deep profile.
 
 As a GitHub Action (GitHub's own Ubuntu runners already have Chrome; on other runners install it first):
 

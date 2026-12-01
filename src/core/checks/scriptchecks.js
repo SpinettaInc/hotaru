@@ -230,7 +230,7 @@ async function drift(ctx) {
         .concat(removed.map((s) => 'Removed script: ' + truncate(s, 100)))
         .concat(headers.map((h) => 'Header changed: ' + h + (now.headers[h] ? '' : ' (now missing)')));
     const lostHeader = headers.some((h) => !now.headers[h]);
-    return warn(lostHeader ? 'medium' : 'low', plural(total, 'change') + since + '. Scripts: ' + added.length + ' new, ' + changed.length + ' changed, ' + removed.length + ' removed. ' + (readable ? 'Headers: ' + headers.length + ' changed.' : 'The headers could not be read this time.'), {
+    return warn(lostHeader ? 'medium' : 'low', plural(total, 'change') + since + '. Scripts: ' + added.length + ' new, ' + changed.length + ' changed, ' + removed.length + ' removed. ' + (compared ? 'Headers: ' + headers.length + ' changed.' : readable ? 'The headers could not be compared.' : 'The headers could not be read this time.'), {
         evidence: evidence.slice(0, 20),
         actions: ['Match each change to a release or a marketing request you know about.', 'Investigate anything nobody asked for. Unexpected script changes are how skimmers arrive.', 'PCI DSS 11.6.1 asks for this comparison at least weekly on payment pages.'],
         refs: [REF_PCI],
